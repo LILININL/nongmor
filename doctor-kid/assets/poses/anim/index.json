@@ -1,0 +1,80 @@
+{
+ "wave": {
+  "frames": 72,
+  "fps": 24,
+  "w": 492,
+  "h": 640
+ },
+ "laugh": {
+  "frames": 51,
+  "fps": 24,
+  "w": 496,
+  "h": 640
+ },
+ "shocked": {
+  "frames": 72,
+  "fps": 24,
+  "w": 493,
+  "h": 640
+ },
+ "point-up": {
+  "frames": 72,
+  "fps": 24,
+  "w": 507,
+  "h": 640
+ },
+ "point-side": {
+  "frames": 72,
+  "fps": 24,
+  "w": 557,
+  "h": 640
+ },
+ "cheer": {
+  "frames": 72,
+  "fps": 24,
+  "w": 473,
+  "h": 640
+ },
+ "curious": {
+  "frames": 72,
+  "fps": 24,
+  "w": 563,
+  "h": 640
+ },
+ "think": {
+  "frames": 72,
+  "fps": 24,
+  "w": 443,
+  "h": 640
+ },
+ "sad": {
+  "frames": 72,
+  "fps": 24,
+  "w": 414,
+  "h": 640
+ },
+ "idea": {
+  "frames": 38,
+  "fps": 24,
+  "w": 427,
+  "h": 640
+ },
+ "thumbs-up": {
+  "frames": 72,
+  "fps": 24,
+  "w": 457,
+  "h": 640
+ },
+ "scared": {
+  "frames": 72,
+  "fps": 24,
+  "w": 378,
+  "h": 640
+ },
+ "present": {
+  "frames": 72,
+  "fps": 24,
+  "w": 494,
+  "h": 640
+ }
+}

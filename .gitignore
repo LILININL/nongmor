@@ -1,0 +1,58 @@
+# คลิปและไฟล์ชั่วคราว (ใหญ่ สร้างใหม่ได้)
+final/
+out/
+output/
+cancelled/
+voice_samples/
+ai-usage.jsonl
+
+# โมเดล AI ไม่อยู่ในโฟลเดอร์นี้ (อยู่ใน ~/.cache/huggingface) กันไว้เผื่อมีคนวางไว้
+*.safetensors
+*.gguf
+*.bin
+models/
+
+__pycache__/
+.DS_Store
+buffer-settings.json
+buffer-posts.json
+bufferkey.text
+bufferkey.txt
+buffer-test-drafts.json
+logs/
+youtube-settings.json
+google-client.json
+
+# --- 2026-11-01 (Grok Bot): secrets / tokens
+bufferkey.txt
+elevenlabs-key.txt
+google-client.json
+token*.json
+*-key.txt
+wikimedia-contact.txt
+.env
+.env.*
+
+# backups / generated / caches
+*.bak-*
+out/
+out-*.log
+final/
+previews/
+renders/
+doctor-kid/out/
+node_modules/
+.venv/
+__pycache__/
+.pytest_cache/
+.claude-chat/
+.serena/
+*.mp4
+*.mov
+*.webm
+*.mkv
+EXCLUDED-VIDEOS.txt
+
+# 2026-11-01: ไฟล์ชั่วคราวของงานล่าสุดในตัววาด และไฟล์สำรองตอนติดตั้ง
+doctor-kid/clip/
+.installed-new-bak-*.txt

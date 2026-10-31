@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "alumilite",
+      "runtimeExecutable": "/bin/zsh",
+      "runtimeArgs": ["-c", "export PATH=\"$HOME/.local/bin:/opt/homebrew/bin:$PATH\"; cd /Users/lilin/Desktop/Alumilite && uv run app.py"],
+      "port": 7862
+    }
+  ]
+}
