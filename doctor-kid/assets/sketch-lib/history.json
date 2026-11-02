@@ -1,50 +1,6 @@
 {
  "clips": [
   {
-   "clip": "nongmor-91e11ae716",
-   "layouts": [
-    "list",
-    "list",
-    "equation",
-    "icons"
-   ],
-   "icons": [
-    "love",
-    "bell"
-   ],
-   "custom": [
-    "custom:basket-ball-pool-floor",
-    "custom:underwater-pass-surface-breath"
-   ],
-   "open": [
-    "shocked"
-   ],
-   "close": [
-    "plush"
-   ]
-  },
-  {
-   "clip": "nongmor-26bf1b106b",
-   "layouts": [
-    "icon",
-    "list",
-    "word",
-    "icons"
-   ],
-   "icons": [
-    "person",
-    "love",
-    "bell"
-   ],
-   "custom": [],
-   "open": [
-    "magnify"
-   ],
-   "close": [
-    "plush"
-   ]
-  },
-  {
    "clip": "nongmor-e432f719f5",
    "layouts": [
     "list",
@@ -347,6 +303,45 @@
    ],
    "open": [
     "newspaper"
+   ],
+   "close": [
+    "plush"
+   ]
+  },
+  {
+   "clip": "nongmor-26622f21fd",
+   "layouts": [
+    "icons"
+   ],
+   "icons": [
+    "love",
+    "bell",
+    "cat"
+   ],
+   "custom": [],
+   "open": [
+    "shocked"
+   ],
+   "close": [
+    "plush"
+   ]
+  },
+  {
+   "clip": "nongmor-f9968fb5d6",
+   "layouts": [
+    "steps",
+    "list",
+    "icons"
+   ],
+   "icons": [
+    "love",
+    "bell"
+   ],
+   "custom": [
+    "custom:magnifier-search"
+   ],
+   "open": [
+    "money"
    ],
    "close": [
     "plush"

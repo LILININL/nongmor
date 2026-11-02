@@ -30,6 +30,12 @@ def _timed(rows):
 
 
 class DoctorVisualTests(unittest.TestCase):
+    def setUp(self):
+        # 2026-11-03: ขั้นภาพข่าว (เรียก AI ค้นเว็บ) มีเทสต์แยกใน test_news_photos.py ชุดนี้ทดสอบคลังฟรีเดิม
+        news = patch.object(nongmor, 'news_pool', return_value=({}, []))
+        news.start()
+        self.addCleanup(news.stop)
+
     # 2026-11-01a: กฎเปิดคลิป ตัวเลข hook และผู้ตัดสินชื่อคลิป
     def test_angle_and_title_pick_survive_cleaning(self):
         record = {'chosen': None, 'rounds': 2}

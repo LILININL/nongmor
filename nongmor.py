@@ -8,7 +8,7 @@
     uv run nongmor.py "ทำไมแมวชอบกล่อง"
 ต้องมีคีย์ ElevenLabs (ขึ้นต้น sk_) ในตัวแปร ELEVENLABS_API_KEY หรือไฟล์ elevenlabs-key.txt ข้าง recap.py
 """
-import hashlib, json, math, os, random, re, shutil, subprocess, sys, urllib.error, urllib.request
+import hashlib, io, json, math, os, random, re, shutil, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -207,7 +207,7 @@ TITLE_SPAM = re.compile(r"^(?:ช็อก|ช๊อก|ช็อค|ช๊อ�
 TOPIC_TASK = """หัวข้อ: {topic}
 - ถ้าไม่ได้ให้หัวข้อมา เลือกเรื่องเองตามแนว "{genre}" (โจทย์สุ่ม: {angle}) เลือกเรื่องที่คนส่วนใหญ่ยังไม่เคยได้ยิน เรื่องจริงหรือข่าวต้องค้นเว็บตรวจ
 - เรื่องต้องอยู่ในแนว "{genre}" จริงๆ (ถ้ามี / ให้ยึดคำแรกเป็นหลัก) แนวสำคัญกว่าโจทย์สุ่มและเกณฑ์เลือกเรื่อง ห้ามข้ามไปแนวอื่น
-- ค้นเว็บตรวจข้อเท็จจริงไม่เกิน 2 ครั้ง ข้อมูลต้องถูกต้อง ใส่แหล่งที่มาใน "sources" เรื่องแต่งใหม่ (เช่น ผีแต่ง) ห้ามอ้างว่าเกิดจริง และ "sources" เป็น []"""
+- ค้นเว็บตรวจข้อเท็จจริง 3-5 ครั้ง (2026-11-03 ผู้ใช้อยากให้ค้นและอธิบายละเอียดขึ้น) อ่านอย่างน้อย 2-3 แหล่งที่น่าเชื่อถือจากหลายแหล่ง ไม่จำกัดเฉพาะแหล่งไทย (ค้นภาษาอังกฤษด้วย) ให้ได้ข้อเท็จจริงหลายข้อ กลไกว่าเกิดขึ้นยังไงทีละขั้น และหลักฐาน ข้อมูลต้องถูกต้อง ใส่แหล่งที่มาใน "sources" เรื่องแต่งใหม่ (เช่น ผีแต่ง) ห้ามอ้างว่าเกิดจริง และ "sources" เป็น []"""
 STORY_TASK = """ให้น้องหมอเล่าเรื่องต้นฉบับด้านล่างใหม่ให้คนดูเข้าใจทั้งเรื่องจนจบ ยึดเนื้อเรื่องต้นฉบับ ห้ามแต่งเหตุการณ์ใหม่ ไม่ต้องค้นเว็บ "sources" เป็น []
 
 เนื้อเรื่องต้นฉบับ:
@@ -474,6 +474,7 @@ PHOTO_PICK_PROMPT = """คลิปเรื่อง: [[TITLE]]
   รูปทั่วไปของสัตว์ตัวนั้น (ไม่เห็นส่วนที่ประโยคพูดถึง) ให้ sure 2 ได้เฉพาะเมื่อประโยคพูดถึงตัวสัตว์โดยรวม
 - ห้ามรูปคอสเพลย์ ตัวการ์ตูน โลโก้ ภาพวาดยุคเก่าที่ไม่เกี่ยว รูปคนที่ไม่ใช่บุคคลในเรื่อง รูปที่น่ากลัวเกินไปสำหรับเด็ก ไม่มีรูปไหนตรง = -1
 - แผนภาพ/ภาพตัดขวางที่ตรงเรื่องใช้ได้ดี ฉากติดกันที่พูดสิ่งเดียวกันใช้รูปเดียวกันได้ (ไม่เกิน 2 ฉาก)
+- รูปที่ขึ้นต้นด้วย "ข่าว:" คือภาพหลักจากเว็บข่าวเรื่องนี้ (ผู้ใช้ให้ใช้ก่อน) ถ้าตรงกับประโยคพอๆ กับรูปฟรี ให้เลือกภาพข่าว
 - ตั้งเป้ามีรูปจริง [[LO]]-[[HI]] ฉากจาก [[N]] ฉาก ฉากที่ยังไม่มีรูปที่ตรง แต่ประโยคพูดถึงสิ่งที่ถ่ายรูปได้ ใส่คำค้นภาษาอังกฤษใหม่ 2-3 แบบใน "retry"
   (ชื่อเจาะจง ชื่อวิทยาศาสตร์ หรือชื่อบทความ Wikipedia ภาษาอังกฤษ เช่น "Octopus vulgaris", "hemocyanin", "cephalopod gills") ประโยคนามธรรม/ชวนกดติดตามไม่ต้องหารูป
 ฉาก:
@@ -481,6 +482,77 @@ PHOTO_PICK_PROMPT = """คลิปเรื่อง: [[TITLE]]
 ตอบเป็น JSON อย่างเดียว: {"picks": [{"scene": 0, "pick": 1, "sure": 3}], "retry": [{"scene": 2, "queries": ["...", "..."]}]}
 "sure" = รูปตรงแค่ไหน 1 (พอได้) ถึง 3 (ตรงเป๊ะ) ใส่ทุกฉากที่มีรูปให้เลือก"""
 PHOTO_LO, PHOTO_HI = 0.40, 0.55  # สัดส่วนฉากที่มีภาพจริง (ผู้ใช้กำหนด 2026-10-31d)
+# 2026-11-03: ภาพข่าวก่อน (ผู้ใช้สั่ง) AI ค้นเว็บหาลิงก์ข่าวที่ภาพหลักตรงฉาก 1 ครั้งต่อคลิป -> ดึงภาพหลักของข่าว -> เป็นตัวเลือกแรกของฉากนั้น
+NEWS_LINKS_PROMPT = """คลิปเรื่อง: [[TITLE]]
+ค้นเว็บข่าวทั่วโลก ไม่จำกัดประเทศ (เช่น BBC, Reuters, AP, CNN, Al Jazeera, NHK, Guardian, Bloomberg และเว็บข่าวไทย) หาบทความข่าว 8-14 ลิงก์ ที่ภาพหลักของข่าวน่าจะตรงกับฉากด้านล่าง
+รวบรวมจากหลายสำนักข่าว (เว็บเดียวกันไม่เกิน 2 ลิงก์) ค้นด้วยคำภาษาอังกฤษด้วยเพื่อเจอข่าวต่างประเทศ
+(บุคคล สถานที่ สิ่งของ สัตว์ เหตุการณ์ หรือหัวข้อเดียวกับประโยค) ลิงก์ต้องเป็นหน้าข่าวจริงที่เปิดได้ ไม่ใช่หน้าแรก หน้าค้นหา วิดีโอ หรือโซเชียล
+ใส่เลขฉากที่ภาพข่าวนั้นน่าจะใช้ได้ใน "scenes" (หลายฉากได้) ข่าวที่ใช้ได้ทั้งเรื่องใส่ "scenes": []
+ฉาก:
+[[SCENES]]
+ตอบเป็น JSON อย่างเดียว: {"articles": [{"url": "https://...", "scenes": [0, 3]}]}"""
+NEWS_PER_SCENE = 3  # ภาพข่าวที่ใส่เป็นตัวเลือกแรกต่อฉาก (ที่เหลือเป็นคลังฟรี)
+NEWS_BUDGET = 90  # วินาทีสูงสุดที่ใช้เปิดหน้าข่าวต่อคลิป
+
+
+def news_image_ok(url):
+    from PIL import Image
+    with Image.open(io.BytesIO(recap.fetch_bytes(url, 30, True))) as image:
+        return min(image.size) >= 300
+
+
+def news_pool(segs, title, sources, reserve, ai, log):
+    """ภาพข่าวของทั้งคลิป: ลิงก์ข่าวที่บทใช้อ้างอิง + ลิงก์ที่ AI ค้นให้ (ระบุฉาก) -> {ฉาก: [รูปข่าว]}, [รูปข่าวที่ใช้ได้ทั้งเรื่อง]"""
+    rows = "\n".join(f'ฉาก {i}: "{s.get("text") or " ".join(map(str, s.get("lines", [])))}"' for i, s in enumerate(segs) if i not in reserve)
+    sources = [sources] if isinstance(sources, str) else sources if isinstance(sources, list) else []
+    sources = [s.get("url") if isinstance(s, dict) else s for s in sources]
+    links = []
+    try:
+        res = ask_ai(NEWS_LINKS_PROMPT.replace("[[TITLE]]", title).replace("[[SCENES]]", rows), ai, web=True, log=log)
+        for a in res.get("articles", []) if isinstance(res, dict) else []:
+            if isinstance(a, dict) and isinstance(a.get("url"), str):
+                links.append((a["url"].strip(), [_num(x, -1) for x in a.get("scenes") or [] if isinstance(a.get("scenes"), list)]))
+    except Exception as e:
+        log(f"ค้นลิงก์ข่าวสำหรับภาพไม่ได้ ({str(e)[:100]}) · ใช้ภาพจากลิงก์อ้างอิงในบทและคลังฟรี")
+    links += [(u.strip(), []) for u in sources if isinstance(u, str) and u.strip().startswith("http")]  # ลิงก์อ้างอิงในบทต่อท้าย
+    merged, hosts = {}, {}  # ลิงก์เดียวกัน (อ้างอิงในบท + AI ค้นให้) รวมเลขฉากเข้าด้วยกัน
+    for url, scenes in links:
+        host = urllib.parse.urlparse(url).netloc.removeprefix("www.")
+        if url not in merged and hosts.get(host, 0) >= 3:  # 2026-11-03: รวมจากหลายสำนักข่าว เว็บเดียวกันไม่เกิน 3 ลิงก์
+            continue
+        if url not in merged:
+            hosts[host] = hosts.get(host, 0) + 1
+        merged.setdefault(url, set()).update(scenes)
+    found, started = [], time.monotonic()
+    for url, scenes in list(merged.items())[:20]:
+        if time.monotonic() - started > NEWS_BUDGET:
+            log(f"ภาพข่าว: ใช้เวลาเกิน {NEWS_BUDGET} วินาที หยุดเปิดข่าวที่เหลือ")
+            break
+        try:
+            photo = recap.news_photo(url)
+            if photo and not news_image_ok(photo["url"]):  # ตรวจโหลดได้จริงและไม่เล็กเกินก่อนให้ AI เลือก (ภาพข่าวไม่มีข้อมูลขนาดล่วงหน้า)
+                photo = None
+        except Exception as e:
+            log(f"เปิดข่าวไม่ได้ ({type(e).__name__}) {url[:80]}")
+            continue
+        if photo:
+            found.append((photo, scenes))
+    count = {}
+    for photo, _ in found:
+        count[photo["url"]] = count.get(photo["url"], 0) + 1
+    per, general, images = {}, [], set()
+    for photo, scenes in found:
+        if count[photo["url"]] > 1 or photo["url"] in images:  # ภาพเดียวกันจากหลายข่าว = ป้ายประจำเว็บ ไม่ใช่ภาพข่าวนั้น
+            continue
+        images.add(photo["url"])
+        photo["query"] = title  # ฟิลด์ที่ขั้นเลือกภาพต้องใช้ (กันพังตอน AI เลือกภาพไม่ได้)
+        hit = sorted(i for i in scenes if 0 <= i < len(segs) and i not in reserve)
+        for i in hit:
+            per.setdefault(i, []).append(photo)
+        if not hit:
+            general.append(photo)
+    log(f"ภาพข่าว: ได้ {len(images)} ภาพจาก {len(merged)} ลิงก์ข่าว (ตรงฉาก {len(per)} ฉาก)")
+    return per, general
 
 BOARD_PROMPT = """คลิปเรื่อง: [[TITLE]]
 ฉากด้านล่างไม่มีภาพจริง น้องหมอจะวาดด้วยมือบนกระดาษ จัด "กระดานวาด" ให้ทุกฉากในรายการ (ตัวเลขในวงเล็บ = ความยาวเสียงพูดของฉากนั้น)
@@ -1204,7 +1276,7 @@ RESEARCH_PROMPT = """รวมพลัง AI ขั้นที่ 1: คุณ
 ห้ามซ้ำกับเรื่องที่ทำไปแล้ว: {done}
 
 - ถ้าโจทย์ให้เลือกเรื่องเอง: คิดเรื่องที่เข้าโจทย์ 5 เรื่อง ให้คะแนนความใกล้ตัว/ความช็อกที่เป็นเรื่องจริง แล้วเลือก 1 เรื่อง (เลือกเรื่องที่มีข้อมูลจริงพอเล่าได้ {seconds} วินาที)
-- ค้นเว็บตรวจข้อเท็จจริงของเรื่องที่เลือก (ขั้นนี้ค้นได้ไม่เกิน 6 ครั้ง ใช้แทนกติกาจำนวนครั้งในโจทย์) เก็บเฉพาะที่มีแหล่งที่มาจริง ห้ามแต่งตัวเลข
+- ค้นเว็บตรวจข้อเท็จจริงของเรื่องที่เลือก (ขั้นนี้ค้นได้ไม่เกิน 6 ครั้ง ใช้แทนกติกาจำนวนครั้งในโจทย์) จากหลายแหล่งทั้งไทยและต่างประเทศ (ค้นภาษาอังกฤษด้วย) เก็บเฉพาะที่มีแหล่งที่มาจริง ห้ามแต่งตัวเลข
 - คลิปนี้ยาว {seconds} วินาที ต้องมีข้อเท็จจริงคนละเรื่องกันอย่างน้อย {min_facts} ข้อ (ไม่นับข้อที่พูดซ้ำความเดิม) เพื่อไม่ต้องยืดบทด้วยการพูดซ้ำ
 - "answer" = คำตอบของคำถามหลักแบบพูดตรงๆ 1 ประโยค เท่าที่หลักฐานรองรับ
 - "mechanism" = เกิดขึ้นได้ยังไง ทีละขั้น 2-5 ขั้น (เหตุ -> เกิดอะไรขึ้น -> ผล) ภาษาง่ายๆ ขั้นละ 1 ประโยค
@@ -1793,7 +1865,7 @@ def _fix_short_runs(chosen, segs, reserve, lo, hi, log=print):
             return
 
 
-def load_photos(work, segs, log=print, progress=None, title="", ai="auto"):
+def load_photos(work, segs, log=print, progress=None, title="", ai="auto", sources=(), news=True):
     """ภาพจริงฟรี (2026-10-31d): ค้นหลายคลัง (Wikipedia, Commons, iNaturalist, NASA, Openverse) -> AI ตรวจว่ารูปตรงประโยคจริง
     (ดูชื่อ/คำอธิบาย/หมวดของรูป) -> ฉากที่ยังไม่มีรูปให้ AI เสนอคำค้นใหม่แล้วค้นอีกรอบ -> คุมสัดส่วนภาพจริง 40-55%
     ผลเลือกเก็บใน photo-picks.json (ทำต่อได้โดยไม่เรียก AI ซ้ำ)"""
@@ -1811,16 +1883,21 @@ def load_photos(work, segs, log=print, progress=None, title="", ai="auto"):
             reserve.add(n - 2)
     if picks is None:
         seen_q, cands, chosen = {}, {}, {}
+        report(progress, title, 40, "ค้นภาพจากเว็บข่าว" if news else "ค้นภาพประกอบ")
+        # เรื่องเล่า/เรื่องแต่ง (plan["narrative"]) ไม่ใช้ภาพข่าว: กันภาพคนจริงมาแทนตัวละคร
+        news, news_all = news_pool(segs, title, sources, reserve, ai, log) if news else ({}, [])
         for i, s in enumerate(segs):
             if i in reserve:
                 cands[i] = []
                 continue
             alts = s.get("photo_alt") if isinstance(s.get("photo_alt"), list) else []
             qs = [q for q in [s.get("photo"), *alts[:2]] if isinstance(q, str) and q.strip()] if s.get("photo") else []
-            cands[i] = _gather(list(dict.fromkeys(q.strip() for q in qs)), log, seen_q) if qs else []
+            first = [{**c, "query": s.get("photo") or title} for c in news.get(i, [])[:NEWS_PER_SCENE]]  # ภาพข่าวก่อน (ผู้ใช้สั่ง)
+            free = _gather(list(dict.fromkeys(q.strip() for q in qs)), log, seen_q) if qs else []
+            cands[i] = list({c["page"]: c for c in first + free[:4]}.values())  # ข่าวไม่เกิน 3 + คลังฟรีไม่เกิน 4
             report(progress, title, 40 + int(5 * (i + 1) / n), f"ค้นภาพประกอบ {i + 1}/{n} ฉาก")
         # รูปที่ค้นได้ทั้งคลิป (เรื่องเดียวกัน) เสนอให้ฉากที่ค้นเองไม่ได้/ไม่มีคำค้นด้วย AI เลือกเฉพาะที่ตรงประโยค
-        pool = list({c["page"]: c for i in sorted(cands) for c in cands[i]}.values())
+        pool = list({c["page"]: c for c in news_all + [c for i in sorted(cands) for c in cands[i]]}.values())  # ภาพข่าวทั้งเรื่องขึ้นก่อน
         for i in range(n):
             if i not in reserve and not cands.get(i):
                 cands[i] = [{**c, "pool": True} for c in pool[:4]]
@@ -1833,7 +1910,7 @@ def load_photos(work, segs, log=print, progress=None, title="", ai="auto"):
             except Exception as e:  # AI ตรวจรูปไม่ได้: ใช้เฉพาะรูปที่คำค้นตรงชื่อ/คำอธิบายเกือบทุกคำ
                 log(f"AI ตรวจรูปไม่ได้ ({str(e)[:100]}) · ใช้รูปที่ชื่อตรงคำค้นเท่านั้น")
                 for i in idx:
-                    c = next((c for c in cands[i] if recap._relevant(c["query"], c["title"] + " " + c.get("desc", ""), 0.99)), None)
+                    c = next((c for c in cands[i] if not c.get("news") and recap._relevant(c.get("query", ""), c["title"] + " " + c.get("desc", ""), 0.99)), None)
                     if c:
                         chosen[i] = {**c, "sure": 2, "round": round_no}
                 return []
@@ -1914,10 +1991,14 @@ def load_photos(work, segs, log=print, progress=None, title="", ai="auto"):
         path = work / name
         try:
             if not (name in credits and path.is_file()):
-                path.write_bytes(recap.fetch_bytes(c["url"], 60))
+                path.write_bytes(recap.fetch_bytes(c["url"], 60, bool(c.get("news"))))
                 with Image.open(path) as image:
                     image.verify()
-                credits[name] = {k: c[k] for k in ("url", "title", "author", "license", "license_url", "page", "source") if k in c}
+                if c.get("news"):  # 2026-11-03: ภาพข่าวบางเว็บเป็นภาพย่อเล็ก ขยายแล้วแตก (คลังฟรีกรองขนาดจากข้อมูลคลังแล้ว)
+                    with Image.open(path) as image:
+                        if min(image.size) < 300:
+                            raise ValueError(f"ภาพเล็กเกินไป {image.size}")
+                credits[name] = {k: c[k] for k in ("url", "title", "author", "license", "license_url", "page", "source", "news") if k in c}
                 save_json(credits_file, credits)
             s["image"] = name
             s["photo_info"] = {"title": c["title"], "source": c.get("source", ""), "license": c["license"], "sure": c.get("sure"), "query": c.get("query", ""),
@@ -2229,7 +2310,7 @@ def produce(work, plan, kind, topic, link, log=print, progress=None, video=None,
         report(progress, title, 5 + int(35 * i / len(segs)), f"พากย์เสียง {i}/{len(segs)} ประโยค")
 
     log("หาภาพประกอบ...")
-    credits = {} if video else load_photos(work, segs, log, progress, title, ai=ai)
+    credits = {} if video else load_photos(work, segs, log, progress, title, ai=ai, sources=plan.get("sources") or [], news=not plan.get("narrative"))
     if video:
         for i, s in enumerate(segs, 1):
             try:
@@ -2288,9 +2369,15 @@ def produce(work, plan, kind, topic, link, log=print, progress=None, video=None,
     notes = [f"เสียงพากย์: ElevenLabs (เสียงน้องหมอ, {VOICE_MODEL})", f"AI เขียนบท: {plan.get('writer') or ai}"]
     used = {s["image"] for s in segs}
     if any(name in used for name in credits):  # เครดิตเฉพาะรูปที่อยู่ในคลิปจริง
-        notes.append("ภาพประกอบ (ไลเซนส์ใช้เชิงพาณิชย์ได้ ต้องใส่เครดิต):\n" + "\n".join(
-            f"- \"{p['title']}\" โดย {p['author']} | {p['license']} {p.get('license_url', '')} | {p.get('source', 'Wikimedia Commons')} {p['page']}"
-            for name, p in credits.items() if name in used))
+        free = {n: p for n, p in credits.items() if n in used and not p.get("news")}
+        news = {n: p for n, p in credits.items() if n in used and p.get("news")}
+        if free:
+            notes.append("ภาพประกอบ (ไลเซนส์ใช้เชิงพาณิชย์ได้ ต้องใส่เครดิต):\n" + "\n".join(
+                f"- \"{p['title']}\" โดย {p['author']} | {p['license']} {p.get('license_url', '')} | {p.get('source', 'Wikimedia Commons')} {p['page']}"
+                for p in free.values()))
+        if news:  # 2026-11-03: ภาพข่าวเป็นลิขสิทธิ์ของแหล่งข่าว ไม่ใช่ไลเซนส์เปิด
+            notes.append("ภาพจากเว็บข่าว (ลิขสิทธิ์ของแหล่งข่าว ใส่เครดิตแหล่งข่าวทุกภาพ):\n" + "\n".join(
+                f"- ภาพ: {p['author']} | {p['title'].removeprefix('ข่าว: ')} | {p['page']}" for p in news.values()))
     if video:
         notes.append(f"ภาพฉากจากคลิปการ์ตูนต้นฉบับ: {link}")
     # ไว้ดูว่าคำที่เพี้ยนเป็นเพราะข้อความที่ส่ง หรือเพราะตัวเสียงเอง (เจอคำเพี้ยนให้เพิ่มใน คำอ่านผิด.txt)

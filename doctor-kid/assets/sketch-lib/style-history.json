@@ -175,6 +175,28 @@
       "voice": "lively",
       "pattern": 0,
       "cutoff": 2800
+    },
+    {
+      "key": "nongmor-26622f21fd",
+      "title": "สัตว์ที่ตำราบอกว่าหายไปแล้ว ยังอยู่ได้ยังไง?",
+      "open": "paradox",
+      "hook_look": "stamp",
+      "music": "f-g-em-am",
+      "bpm": 96,
+      "voice": "calm",
+      "pattern": 0,
+      "cutoff": 3400
+    },
+    {
+      "key": "nongmor-f9968fb5d6",
+      "title": "ทองจากโคลอมเบียไปปานามา ซ่อนยังไง?",
+      "open": "myth",
+      "hook_look": "slide",
+      "music": "c-g-am-f",
+      "bpm": 88,
+      "voice": "bright",
+      "pattern": 3,
+      "cutoff": 2200
     }
   ]
 }
