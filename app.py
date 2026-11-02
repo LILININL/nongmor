@@ -34,6 +34,7 @@ import psutil
 import clip_library
 import buffer_publisher
 import youtube_publisher
+import nongmor
 
 from catmeme import make_memes
 from nongmor import make_doctor, make_doctor_anime, make_doctor_auto, make_doctor_story, pending_clips, publish_pending
@@ -512,6 +513,11 @@ with gr.Blocks(title="สตูดิโอคลิป · น้องหมอ
                                          info="อัตโนมัติ = เลือกชายหรือหญิงให้เข้ากับเรื่อง · ทำในเครื่อง ฟรี · OmniVoice ห้ามใช้กับช่องที่หารายได้ (Higgs ใช้ได้ถ้าใส่เครดิต)")
                         ai = gr.Radio(list(AIS), value=list(AIS)[0], label="AI เขียนบท",
                                       info="อัตโนมัติ = สลับ Claude / Codex / Grok ทีละคลิป ตัวไหนโทเคนหมดหรือยังไม่ล็อกอินข้ามให้เอง · รวมพลัง = ตัวหนึ่งค้นคว้า ตัวหนึ่งเขียน ตัวหนึ่งวิจารณ์ แล้วรวมร่าง (น้องหมอ ความยาว 00 : 00 : 00 = 90–150 วิ)")
+                        # ค่าเก็บใน nongmor.COVER_NEW_POSE (ปิดทุกครั้งที่เปิดโปรแกรมใหม่) เพราะเป็นฟังก์ชันเสริมที่กินโควตา Codex
+                        cover_pose = gr.Radio([("ท่าจากคลัง (ฟรี)", False), ("Codex วาดท่าใหม่ทุกคลิป", True)],
+                                              value=lambda: nongmor.COVER_NEW_POSE, label="ท่าน้องหมอบนปกคลิป",
+                                              info="Codex วาดใหม่ = ใช้โควตา Codex ราว 40,000 โทเคนและเพิ่มเวลาราว 5–10 นาทีต่อคลิป · ท่าใหม่เก็บเข้าคลังให้แบบฟรีสุ่มใช้ต่อ · วาดไม่สำเร็จใช้ท่าเดิมแทน")
+                        cover_pose.change(lambda v: setattr(nongmor, 'COVER_NEW_POSE', bool(v)), cover_pose, None, queue=False, show_progress='hidden')
                 with gr.Column(scale=2, elem_classes="card"):
                     gr.HTML('<h2 style="margin:0;font-size:20px">ความคืบหน้า</h2>')
                     status = gr.HTML(status_cards({}))
@@ -616,12 +622,24 @@ with gr.Blocks(title="สตูดิโอคลิป · น้องหมอ
     ui.load(publish_hint, None, post_hint)  # นับคลิปรอโพสต์ใหม่ทุกครั้งที่เปิดหน้า (ทำคลิปเสร็จแล้วรีเฟรชก็เห็น)
     folder.click(lambda: subprocess.run(["open", str(FINAL)]) if MAC else os.startfile(FINAL))
 
+# autoscroll=True ของ Gradio ไม่เลื่อนช่องที่ interactive=False ให้เอง: เลื่อนลงล่างสุดทุกครั้งที่ข้อความเปลี่ยน
+# เว้นแต่ผู้ใช้เลื่อนขึ้นไปอ่านอยู่ (กลับลงล่างสุดเมื่อไหร่ก็เลื่อนตามต่อ)
+FOLLOW_LOG = """<script>
+setInterval(() => document.querySelectorAll('.live-console textarea').forEach(t => {
+  if (!t.dataset.follow) { t.dataset.follow = '1';
+    // ดูเฉพาะการเลื่อนจากผู้ใช้ (event scroll เกิดตอน Gradio ขยายช่องเองด้วย ทำให้หลุดจากการเลื่อนตาม)
+    const check = () => setTimeout(() => { t.dataset.follow = t.scrollHeight - t.scrollTop - t.clientHeight < 40 ? '1' : '0'; }, 150);
+    ['wheel', 'touchend', 'pointerup', 'keyup'].forEach(e => t.addEventListener(e, check, {passive: true})); }
+  if (t.value !== t.dataset.seen) { t.dataset.seen = t.value; if (t.dataset.follow === '1') t.scrollTop = t.scrollHeight; }
+}), 300);
+</script>"""
+
 def launch(port=7862):
     restart_previous_instances()
     FINAL.mkdir(exist_ok=True)
     from nongmor import POSTED
     buffer_publisher.start_worker(CLIP_LOCK, POSTED)
-    ui.launch(server_port=port, inbrowser=True, allowed_paths=[str(FINAL)], theme=THEME, css=CSS)
+    ui.launch(server_port=port, inbrowser=True, allowed_paths=[str(FINAL)], theme=THEME, css=CSS, head=FOLLOW_LOG)
 
 
 if __name__ == "__main__":

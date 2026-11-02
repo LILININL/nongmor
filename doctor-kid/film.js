@@ -121,11 +121,11 @@
     const img = photo[s.image]; if (!img) return null;
     const a = Math.max(0, t - s.t), first = s === segments[0];
     // first photo = the cold open: a quick punch-in (starts 12% closer and settles), on screen from frame 0
-    const z = (1.18 + 0.05 * clamp(a / Math.max(1, s.end - s.t))) * (first ? 1 + 0.12 * (1 - ease.outQuad(clamp(t / 0.45))) : 1);
-    const sc = Math.max(PH.w / img.width, PH.h / img.height) * z, dw = img.width * sc, dh = img.height * sc;
-    const drift = clamp(a / Math.max(1, s.end - s.t)), want = { x: PH.x + PH.w / 2 + ((Array.isArray(s.point) ? s.point[0] : 0.5) - 0.5) * 60 * (1 - drift), y: PH.y + PH.h / 2 }; // gentle pan toward the subject
+    // 2026-11-02: fit the whole photo inside the box (was cover + 1.18x zoom, which cut off up to half of tall photos); slow zoom stays <= 100%
+    const z = (0.96 + 0.04 * clamp(a / Math.max(1, s.end - s.t))) * (first ? 1 + 0.12 * (1 - ease.outQuad(clamp(t / 0.45))) : 1);
+    const sc = Math.min(PH.w / img.width, PH.h / img.height) * z, dw = img.width * sc, dh = img.height * sc;
     const pt = Array.isArray(s.point) ? s.point : [0.5, 0.45], px = pt[0] * dw, py = pt[1] * dh;
-    const ox = clamp((want.x - PH.x - px), PH.w - dw, 0) + PH.x, oy = clamp((want.y - PH.y - py), PH.h - dh, 0) + PH.y;
+    const ox = PH.x + (PH.w - dw) / 2, oy = PH.y + (PH.h - dh) / 2;
     return { img, ox, oy, dw, dh, tx: ox + px, ty: oy + py };
   }
   function photoBeat(ctx, t, s) {

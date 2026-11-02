@@ -344,6 +344,29 @@
    "close": [
     "plush"
    ]
+  },
+  {
+   "clip": "nongmor-93d14503c5",
+   "layouts": [
+    "icon",
+    "icons",
+    "list",
+    "word",
+    "word",
+    "question"
+   ],
+   "icons": [
+    "tooth",
+    "face-angry",
+    "magnifier"
+   ],
+   "custom": [],
+   "open": [
+    "curious"
+   ],
+   "close": [
+    "plush"
+   ]
   }
  ]
 }

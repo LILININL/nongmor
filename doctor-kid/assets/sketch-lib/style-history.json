@@ -131,6 +131,17 @@
       "voice": "lively",
       "pattern": 2,
       "cutoff": 3400
+    },
+    {
+      "key": "nongmor-93d14503c5",
+      "title": "เศษอาหารติดฟัน ทำไมลิ้นเจอแต่นิ้วหาไม่เจอ?",
+      "open": "paradox",
+      "hook_look": "punch",
+      "music": "f-g-em-am",
+      "bpm": 88,
+      "voice": "calm",
+      "pattern": 1,
+      "cutoff": 2200
     }
   ]
 }

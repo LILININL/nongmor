@@ -872,6 +872,9 @@
     B.at(300, -200, 0.5, 0, () => { B.line(0, -60, 0, 60, { w: 6 }); B.line(-60, 0, 60, 0, { w: 6 }); B.lab('N', 0, -95, 60, 50, { weight: 700 }); }); };
 
   // ===== photos (taped, zoomed, circled) =====
+  // 2026-11-02: the frame takes the photo's own shape inside a max box so the whole photo shows (fixed 640x440 frames cut off tall photos);
+  // only extreme panoramas/strips (beyond 0.6-2.2) are trimmed a little
+  const fitBox = (img, W, H) => { const r = clamp(img.width / img.height, 0.6, 2.2); return r > W / H ? [W, W / r] : [H * r, H]; };
   function photoOp(B, img, x, y, w, h, o = {}) {
     const iw = img.width, ih = img.height, s0 = Math.max(w / iw, h / ih), fx = o.fx ?? 0.5, fy = o.fy ?? 0.5, z = o.zoom ?? 1;
     B.custom((ctx, k, a) => {
@@ -882,13 +885,13 @@
       ctx.drawImage(img, clamp(sxx, 0, iw - cw), clamp(syy, 0, ih - ch), cw, ch, x - w / 2, y - h / 2, w, h); ctx.restore();
     }, { dur: 0.3, x, y });
   }
-  T.photo = (B, L, img) => { if (!img) return false; const w = 640, h = 440, rot = B.rnd(-0.04, 0.04); B.at(0, -20, 1, rot, () => { B.custom((ctx, k, a) => { ctx.globalAlpha = 0.18 * clamp(a / 0.2); ctx.fillStyle = INK; ctx.fillRect(-w / 2 - 6, -h / 2 + 10, w + 24, h + 22); ctx.globalAlpha = clamp(a / 0.2); ctx.fillStyle = '#FFFFFF'; ctx.fillRect(-w / 2 - 14, -h / 2 - 14, w + 28, h + 28); }, { dur: 0.15 }); photoOp(B, img, 0, 0, w, h); B.rect(0, 0, w + 28, h + 28, { r: 4, style: 'cross', w: 5 });
+  T.photo = (B, L, img) => { if (!img) return false; const [w, h] = fitBox(img, 680, 460), rot = B.rnd(-0.04, 0.04); B.at(0, -20, 1, rot, () => { B.custom((ctx, k, a) => { ctx.globalAlpha = 0.18 * clamp(a / 0.2); ctx.fillStyle = INK; ctx.fillRect(-w / 2 - 6, -h / 2 + 10, w + 24, h + 22); ctx.globalAlpha = clamp(a / 0.2); ctx.fillStyle = '#FFFFFF'; ctx.fillRect(-w / 2 - 14, -h / 2 - 14, w + 28, h + 28); }, { dur: 0.15 }); photoOp(B, img, 0, 0, w, h); B.rect(0, 0, w + 28, h + 28, { r: 4, style: 'cross', w: 5 });
     for (const sx of [-1, 1]) B.line(sx * (w / 2 - 20), -h / 2 - 18, sx * (w / 2 + 40), -h / 2 + 22, { w: 26, c: '#E9DFC2', a: 0.85 }); });
     const lab = str(L[0]); if (lab) { const sx = B.pick([-1, 1]); B.at(sx * 220, 215, 1, B.rnd(-0.08, 0.08), () => { B.box(0, 0, 370, 100, { kind: 'sticky' }); B.lab(lab, 0, 0, 340, 42); }); } };
-  T.zoom = (B, L, img) => { if (!img) return false; const w = 700, h = 470; B.rect(0, -10, w + 18, h + 18, { r: 10, w: 8, style: 'loop' }); const fx = 0.3 + B.r() * 0.4, fy = 0.3 + B.r() * 0.4;
-    photoOp(B, img, 0, -10, w, h, { kb: true, zoom: 1.7, fx, fy }); B.custom((ctx, k, a) => { const kk = clamp((a - 1.4) / 0.6); if (kk <= 0) return; ctx.strokeStyle = RED; ctx.lineWidth = 6; ctx.globalAlpha = kk; ctx.beginPath(); ctx.arc(0, -10, 70 + 6 * Math.sin(a * 4), 0, Math.PI * 2 * kk); ctx.stroke(); }, { dur: 0.3 });
+  T.zoom = (B, L, img) => { if (!img) return false; const [w, h] = fitBox(img, 700, 480); B.rect(0, -10, w + 18, h + 18, { r: 10, w: 8, style: 'loop' }); const fx = 0.3 + B.r() * 0.4, fy = 0.3 + B.r() * 0.4;
+    photoOp(B, img, 0, -10, w, h, { kb: true, zoom: 1.3, fx, fy }); B.custom((ctx, k, a) => { const kk = clamp((a - 1.4) / 0.6); if (kk <= 0) return; ctx.strokeStyle = RED; ctx.lineWidth = 6; ctx.globalAlpha = kk; ctx.beginPath(); ctx.arc(0, -10, 70 + 6 * Math.sin(a * 4), 0, Math.PI * 2 * kk); ctx.stroke(); }, { dur: 0.3 });
     const lab = str(L[0]); if (lab) { B.box(-200, 250, 330, 70, { kind: 'sticky' }); B.lab(lab, -200, 250, 300, 34); } };
-  T.circle = (B, L, img) => { if (!img) return false; const w = 640, h = 430; B.at(0, -30, 1, B.rnd(-0.03, 0.03), () => { B.custom((ctx, k, a) => { ctx.globalAlpha = clamp(a / 0.2); ctx.fillStyle = '#FFFFFF'; ctx.fillRect(-w / 2 - 12, -h / 2 - 12, w + 24, h + 24); }, { dur: 0.12 }); photoOp(B, img, 0, 0, w, h); B.rect(0, 0, w + 24, h + 24, { r: 4, w: 5, style: 'cross' }); });
+  T.circle = (B, L, img) => { if (!img) return false; const [w, h] = fitBox(img, 680, 450); B.at(0, -30, 1, B.rnd(-0.03, 0.03), () => { B.custom((ctx, k, a) => { ctx.globalAlpha = clamp(a / 0.2); ctx.fillStyle = '#FFFFFF'; ctx.fillRect(-w / 2 - 12, -h / 2 - 12, w + 24, h + 24); }, { dur: 0.12 }); photoOp(B, img, 0, 0, w, h); B.rect(0, 0, w + 24, h + 24, { r: 4, w: 5, style: 'cross' }); });
     const fx = isFinite(+L[1]) && L[1] !== '' ? clamp(+L[1], 0.15, 0.85) : 0.3 + B.r() * 0.4, fy = isFinite(+L[2]) && L[2] !== '' ? clamp(+L[2], 0.2, 0.8) : 0.3 + B.r() * 0.4, px = (fx - 0.5) * w, py = (fy - 0.5) * h - 30;
     B.ell(px, py, 95, 70, { c: RED, w: 9, over: 0.18, dbl: true }); const lx = px > 0 ? -170 : 170; B.arrow(lx, 240, px + (px > 0 ? -60 : 60), py + 60, { c: RED, w: 7, bend: 0.25 }); B.lab(str(L[0]), lx, 260, 340, 40, { c: RED, weight: 700 }); };
 

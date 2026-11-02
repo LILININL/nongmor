@@ -58,12 +58,14 @@ def thumbnail(name):
         return None
     cache = recap.FINAL / '.thumbnails'
     cache.mkdir(exist_ok=True)
-    key = hashlib.sha1(f'{name}:{path.stat().st_mtime_ns}'.encode()).hexdigest()
+    cover = path.with_name(path.stem + '.cover.png')  # ปกที่ nongmor.make_cover ทำไว้ ใช้แทนเฟรมแรก
+    source = cover if cover.is_file() else path
+    key = hashlib.sha1(f'{name}:{source.name}:{source.stat().st_mtime_ns}'.encode()).hexdigest()
     target = cache / f'{key}.jpg'
     if not target.exists():
         temp = cache / f'{key}.tmp.jpg'
         try:
-            subprocess.run([recap.FFMPEG, '-v', 'error', '-y', '-ss', '0', '-i', str(path),
+            subprocess.run([recap.FFMPEG, '-v', 'error', '-y', '-ss', '0', '-i', str(source),
                             '-frames:v', '1', '-vf', 'scale=144:256:force_original_aspect_ratio=decrease', str(temp)],
                            check=True, capture_output=True, timeout=20)
             temp.replace(target)

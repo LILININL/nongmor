@@ -132,7 +132,7 @@ DOCTOR_PROMPT = """เขียนบทคลิปภาษาไทยตา�
 """ + TONE_RULES + """
 {hook_rules}
 {length_rule}
-- แบ่งเป็น {min_segs}-{max_segs} ฉาก ฉากละ 1 ประโยคพูด: "lines" = ["ประโยคเดียว ไม่เกิน 40 ตัวอักษร"] (ฉากสุดท้ายเท่านั้นมี 2 ประโยคได้: ["คำถามชวนคอมเมนต์", "ประโยคขอค่าอาหารแมว"])
+- แบ่งเป็น {min_segs}-{max_segs} ฉาก ฉากละ 1 ประโยคพูด: "lines" = ["ประโยคเดียว ไม่เกิน 40 ตัวอักษร"] (ฉากสุดท้ายเท่านั้นมี 2 ประโยคได้: ["คำถามชวนคอมเมนต์", "ประโยคขอค่าอาหารแมว"] ประโยคขอค่าอาหารแมวยาวได้ถึง 60 ตัวอักษร เพื่อใส่คำอ้อนและหางเสียงให้ครบ)
 - "pose" = ท่าของน้องหมอที่เข้ากับประโยคนั้น เลือกจากรายการนี้เท่านั้น เปลี่ยนท่าทุกฉาก ห้ามใช้ท่าเดิมติดกัน กลับมาใช้ท่าเดิมได้เมื่อเปลี่ยนประเด็น:
 {poses}
   ฉากแรกและฉากสุดท้ายเลือกท่าให้เข้ากับประโยคนั้น ไม่ต้องใช้ท่าเดิมทุกคลิป ท่าที่ใช้เปิดคลิปล่าสุด (เลี่ยง): {open_poses} ท่าที่ใช้ปิดคลิปล่าสุด (เลี่ยง): {close_poses}
@@ -317,6 +317,121 @@ def chrome():
     return found
 
 
+# ปกคลิป (ผู้ใช้เลือกแบบ 3 เมื่อ 2026-11-02): รูปจริงฉากเปิดเต็มจอ + hook ตัวเหลืองใหญ่ + ชื่อคลิป + น้องหมอตกใจมุมขวาล่าง + ลูกศรแดง
+# Buffer ส่งรูปปกแยกไม่ได้ (โซเชียลไม่รับ) จึงเก็บไว้คู่คลิปใน final/ ให้ผู้ใช้อัปเองในแอป
+COVER_POSES = ("shocked", "gasp", "mindblown")
+COVER_NEW_POSE = False  # ฟังก์ชันเสริม (ติ๊กในหน้าเว็บ): ให้ Codex วาดท่าน้องหมอใหม่ทุกปก
+NEW_POSES = STUDIO / "assets" / "poses-new"  # ท่าที่ Codex วาด (ตัดพื้นหลังแล้ว) ปกแบบปกติสุ่มใช้ต่อด้วย
+COVER_POSE_PROMPT = """Use your image generation tool to draw ONE new pose of the channel mascot in the attached reference images
+(nongmor-chibi.png is the official design, the other image is an existing pose for style). Save it as new-pose.png in the current directory.
+Keep the character EXACTLY the same design and art style: chibi kid doctor, big head, fluffy silver-white hair with an ahoge, big blue eyes,
+round gold glasses, doctor's head mirror on a black headband, oversized white lab coat, black stethoscope, orange bow tie, mint shirt,
+navy shorts, white sneakers with cat faces, soft anime cel shading, clean outlines.
+The pose goes on the cover of a short clip titled "[[TITLE]]" (hook: "[[HOOK]]"). Invent a NEW strong reaction pose that fits this topic
+(shocked, scared, amazed, curious, disgusted... with hands and body language that match the story), different from these existing poses: [[USED]].
+Full body, centered, character only, plain pure white background (#FFFFFF), no floor shadow, no text, no extra props. Landscape 16:9 canvas."""
+
+
+def key_white(src, dst):
+    """ตัดพื้นขาวที่ต่อจากขอบรูปให้โปร่งใส แล้วครอปเหลือแค่ตัวละคร (แบบเดียวกับ flood fill จากขอบใน film.js)"""
+    from PIL import Image, ImageChops, ImageDraw
+    img = Image.open(src).convert("RGB")
+    mark = (255, 0, 255)
+    for xy in ((0, 0), (img.width - 1, 0), (0, img.height - 1), (img.width - 1, img.height - 1)):
+        if img.getpixel(xy) != mark:
+            ImageDraw.floodfill(img, xy, mark, thresh=40)
+    alpha = ImageChops.difference(img, Image.new("RGB", img.size, mark)).convert("L").point(lambda v: 255 if v else 0)
+    rgba = Image.new("RGB", img.size, "white")  # ส่วนโปร่งใสเป็นสีขาว ไม่ให้สีม่วงที่ใช้มาร์กซึมขอบตอนย่อรูป
+    rgba.paste(img, mask=alpha)
+    rgba = rgba.convert("RGBA")
+    rgba.putalpha(alpha)
+    box = rgba.getbbox()
+    if not box or (box[2] - box[0]) * (box[3] - box[1]) < 0.03 * img.width * img.height:
+        raise RuntimeError("ตัดพื้นหลังแล้วไม่เหลือตัวละคร")
+    rgba.crop(box).save(dst)
+    return dst
+
+
+def codex_pose(work, plan, log=print):
+    """ให้ Codex วาดท่าน้องหมอใหม่ที่เข้ากับเรื่อง -> ตัดพื้นหลัง -> เก็บเข้า NEW_POSES คืนชื่อไฟล์ใน work"""
+    shutil.copy(STUDIO / "assets" / "nongmor-chibi.png", work / "nongmor-chibi.png")
+    style = random.choice(COVER_POSES)
+    shutil.copy(STUDIO / "assets" / "poses" / f"{style}.png", work / "style-pose.png")
+    used = ", ".join(list(POSES)[:40] + [p.stem for p in sorted(NEW_POSES.glob("*.png"))[-20:]])
+    prompt = COVER_POSE_PROMPT.replace("[[TITLE]]", plan["title"]).replace("[[HOOK]]", plan.get("hook") or "").replace("[[USED]]", used)
+    log("ปก: ให้ Codex วาดท่าน้องหมอใหม่ (ราว 5-10 นาที)...")
+    # ไม่ใช้ --ignore-user-config/-m เหมือน ask_ai: เครื่องมือวาดรูปมากับรุ่นหลักใน config ของผู้ใช้ (ทดสอบแล้ว 2026-11-02)
+    r = subprocess.run(["codex", "exec", "--skip-git-repo-check", "--ephemeral", "-s", "workspace-write", "-C", str(work),
+                        "-i", "nongmor-chibi.png", "-i", "style-pose.png", "--", prompt],
+                       stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1200)
+    raw = work / "new-pose.png"
+    if r.returncode or not raw.is_file():
+        raise RuntimeError(f"Codex วาดท่าไม่สำเร็จ: {(r.stdout + r.stderr).strip()[-200:]}")
+    NEW_POSES.mkdir(exist_ok=True)
+    keep = NEW_POSES / f"{datetime.now():%Y%m%d-%H%M}-{work.name}.png"
+    key_white(raw, keep)
+    shutil.copy(keep, work / "cover-pose.png")
+    log(f"ปก: ได้ท่าใหม่แล้ว เก็บไว้ที่ {keep.relative_to(STUDIO)}")
+    return "cover-pose.png"
+_OUTLINE = ",".join(f"{x}px {y}px 0 #000" for x in (-9, 0, 9) for y in (-9, 0, 9))
+
+
+def cover_html(hook, title, photo, pose):
+    """หน้า HTML 1080x1920 ของปก (photo/pose = ชื่อไฟล์ในโฟลเดอร์เดียวกัน, photo ว่าง = พื้นมืด)"""
+    from html import escape
+    size = 190 if len(hook) <= 9 else 150 if len(hook) <= 15 else 120
+    words = lambda t: " ".join(f"<span>{escape(w)}</span>" for w in t.split())  # Chrome ตัดคำไทยกลางคำ (นัก|ฆ่า) จึงให้ขึ้นบรรทัดได้แค่ตรงช่องว่าง
+    bg = f"url('{escape(photo)}') center/cover" if photo else "linear-gradient(#1b2a3a,#0b0b0b)"
+    return f"""<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{{margin:0;width:1080px;height:1920px;overflow:hidden;background:#0b0b0b;font-family:"Leelawadee UI","Thonburi",sans-serif}}
+.bg{{position:absolute;inset:0;background:{bg};filter:saturate(1.35) contrast(1.15)}}
+.shade{{position:absolute;inset:0;background:linear-gradient(#000d 0%,#0006 30%,#0000 50%,#000a 100%)}}
+.top{{position:absolute;top:110px;left:50px;right:50px;text-align:center}} .top span{{white-space:nowrap}}
+h1{{margin:0;font-size:{size}px;line-height:1.05;font-weight:900;color:#FFE11A;transform:rotate(-3deg);text-shadow:{_OUTLINE},0 18px 0 #000}}
+h2{{margin:40px 10px 0;font-size:72px;line-height:1.25;font-weight:800;color:#fff;text-shadow:{_OUTLINE.replace('9px', '6px')}}}
+.mor{{position:absolute;right:-30px;bottom:40px;height:880px}}
+svg{{position:absolute;inset:0}}
+</style></head><body><div class="bg"></div><div class="shade"></div>
+<div class="top"><h1>{words(hook)}</h1><h2>{words(title)}</h2></div>
+<svg viewBox="0 0 1080 1920"><g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M640 1250 C 560 1250, 460 1230, 380 1180" stroke="#fff" stroke-width="40"/><path d="M640 1250 C 560 1250, 460 1230, 380 1180" stroke="#E8202A" stroke-width="24"/>
+<path d="M420 1130 L 370 1180 L 435 1215" stroke="#E8202A" stroke-width="24"/>
+<ellipse cx="260" cy="1150" rx="210" ry="110" stroke="#E8202A" stroke-width="14" stroke-dasharray="40 16"/></g></svg>
+<img class="mor" src="{escape(pose)}">
+<script>/* ตัดบรรทัดได้แค่ตรงช่องว่าง ยาวเกินจอก็ย่อตัวอักษรจนพอดี */
+for (const e of document.querySelectorAll(".top h1,.top h2")) {{ let f = parseFloat(getComputedStyle(e).fontSize);
+  while (e.scrollWidth > e.clientWidth + 2 && f > 48) {{ f -= 6; e.style.fontSize = f + "px"; }} }}</script></body></html>"""
+
+
+def make_cover(work, plan, segs, log=print):
+    """เขียนปก work/cover.png (ก่อน finalize ลบโฟลเดอร์งาน) คืน path หรือ None (ปกพังไม่ทำให้คลิปพัง)"""
+    try:
+        photo = next((s["image"] for s in segs if s.get("image")), "")
+        pose = ""
+        if COVER_NEW_POSE:
+            try:
+                pose = codex_pose(work, plan, log)
+            except Exception as e:
+                log(f"ปก: {e} · ใช้ท่าเดิมแทน")
+        if not pose:  # ปกแบบปกติ: สุ่มจากท่ารีแอกต์ที่ตัดพื้นแล้ว + ท่าที่ Codex เคยวาดเก็บไว้
+            pick = random.choice([STUDIO / "assets" / "keyed" / f"{p}.png" for p in COVER_POSES] + sorted(NEW_POSES.glob("*.png")))
+            pose = "cover-pose.png"
+            shutil.copy(pick, work / pose)
+        page = work / "cover.html"
+        page.write_text(cover_html(plan.get("hook") or plan["title"], plan["title"], photo, pose), encoding="utf-8")
+        target = work / "cover.png"
+        subprocess.run([chrome(), "--headless=new", "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files",
+                        "--window-size=1080,1920", f"--screenshot={target}", page.resolve().as_uri()],
+                       check=True, capture_output=True, timeout=90)
+        if not target.is_file():
+            raise RuntimeError("Chrome ไม่ได้เขียนไฟล์ปก")
+        log("ทำปกคลิปแล้ว")
+        return target
+    except Exception as e:
+        log(f"ทำปกคลิปไม่ได้ ({e}) · คลิปยังใช้ได้ตามปกติ")
+        return None
+
+
 PHOTO_PICK_PROMPT = """คลิปเรื่อง: [[TITLE]]
 ด้านล่างคือประโยคพูดของแต่ละฉาก และรูปจริงฟรีที่ระบบค้นเจอ (ชื่อไฟล์ | คำอธิบาย | หมวด) เลือกรูปที่ตรงกับ "สิ่งที่ประโยคนั้นพูดถึงจริงๆ" ให้คนดูเห็นแล้วเข้าใจทันที
 - รูปต้องเป็นสิ่งเดียวกับในประโยค (สัตว์ชนิดเดียวกัน อวัยวะ/สิ่งของ/สถานที่/บุคคลเดียวกัน) ไม่ใช่แค่มีคำเหมือนกัน
@@ -380,6 +495,7 @@ CUSTOM_EXAMPLE = {"id": "fish", "tags": ["fish", "sea"], "strokes": [
     "labels": [{"t": "ครีบ", "x": 0.55, "y": 0.1}]}
 HEAVY = {"cause", "flow", "body", "cycle", "mindmap", "compare", "timeline", "steps", "venn", "layers", "scene", "shield", "spread"}
 OUTRO = re.compile(r"ติดตาม|กดไลก์|กดไลค์|กดกระดิ่ง|แชร์|ค่าอาหารแมว|คอมเมนต์")
+SOFT_END = re.compile(r"(ครับ|คร้าบ|น้า+|นะ|จ้า|ค่ะ|หน่อย)[\s!.~]*$")  # ประโยคปิดท้ายต้องลงหางเสียง/คำอ้อน
 
 
 def norm_boards(raw):
@@ -673,6 +789,8 @@ def check_plan(plan):
         issues.append("คำถามชวนคอมเมนต์ไม่ได้อยู่ในบทพูดท้ายคลิป")
     if not re.search(r"ค่าอาหารแมว|อาหารแมว|ข้าวแมว|แมว", last):
         issues.append("ฉากสุดท้ายไม่มีประโยคขอค่าอาหารแมว (กติกาผู้ใช้)")
+    elif not SOFT_END.search(last):  # 2026-11-02 ผู้ใช้ว่า "กดไลก์ค่าอาหารแมวด้วย" แข็งเหมือนสั่ง
+        issues.append("ประโยคขอค่าอาหารแมวแข็งเหมือนสั่ง ต้องอ้อนน่ารักและลงท้ายหางเสียง เช่น ...หน่อยน้า / ...นะครับ / ขอบคุณครับ")
     tags = plan.get("hashtags") or []
     tags = tags.split() if isinstance(tags, str) else tags
     if not 3 <= len(clean_tags(tags)) <= 5:
@@ -2123,8 +2241,13 @@ def produce(work, plan, kind, topic, link, log=print, progress=None, video=None,
         record_style(work.name, title, plan.get("style") or {})
     except Exception as e:
         log(f"จดประวัติกระดานวาดไม่ได้ ({e})")
-    report(progress, title, 98, "ย้ายคลิปไปโฟลเดอร์ final")
+    report(progress, title, 98, "ทำปกคลิป แล้วย้ายไปโฟลเดอร์ final")
+    cover = make_cover(work, plan, segs, log)
+    if cover:  # finalize ลบโฟลเดอร์งานทิ้ง ย้ายปกออกมาพักใน out/ ก่อน
+        cover = Path(shutil.move(cover, OUT / f"{work.name}.cover.png"))
     out = finalize(clip, plan, work.name, kind, topic or title, link)
+    if cover:
+        cover.replace(out.with_name(out.stem + ".cover.png"))  # <ชื่อคลิป>.cover.png คู่คลิปใน final/
     recap.record_writer(out, title, plan.get("writer") or ai, plan.get("ai_roles"), work.name)
     notes = [f"เสียงพากย์: ElevenLabs (เสียงน้องหมอ, {VOICE_MODEL})", f"AI เขียนบท: {plan.get('writer') or ai}"]
     used = {s["image"] for s in segs}
@@ -2438,6 +2561,16 @@ if __name__ == "__main__":
     assert est_seconds(_lg) >= SUMMARY_MIN_SECONDS and any("ฉากสรุป" in x for x in content_issues(_lg))
     assert not content_issues({"segments": _lg["segments"][:8]})  # คลิปสั้นไม่บังคับฉากสรุป
     assert not content_issues({**_lg, "narrative": True})  # เล่าเรื่อง/สปอยไม่บังคับฉากสรุป
+    import tempfile
+    from PIL import Image
+    with tempfile.TemporaryDirectory() as _d:  # key_white: พื้นขาวรอบตัวหาย เหลือแค่กรอบตัวละคร
+        _im = Image.new("RGB", (200, 100), "white"); _im.paste((30, 60, 200), (80, 20, 120, 90)); _im.save(Path(_d) / "a.png")
+        with Image.open(key_white(Path(_d) / "a.png", Path(_d) / "b.png")) as _k:
+            assert _k.size == (40, 70) and _k.getpixel((5, 5))[3] == 255
+    _cv = cover_html("หินเดิน!?", "หิน <เลื่อน> เอง", "photo-a.jpg", "gasp.png")
+    assert "font-size:190px" in _cv and "<span>&lt;เลื่อน&gt;</span>" in _cv and "photo-a.jpg" in _cv and "gasp.png" in _cv
+    assert "linear-gradient(#1b2a3a" in cover_html("ก" * 20, "t", "", "gasp.png") and "font-size:120px" in cover_html("ก" * 20, "t", "", "gasp.png")
+    assert SOFT_END.search("ฝากกดติดตามเป็นค่าอาหารแมวหน่อยน้า") and SOFT_END.search("น้องหมอขอบคุณครับ") and not SOFT_END.search("ใช้ลิ้นหรือนิ้วก่อน? กดไลก์ค่าอาหารแมวด้วย")
     _lg["segments"][-1] = {"lines": ["สรุปแล้วคุณว่าไง?", "กดติดตามเป็นค่าอาหารแมวด้วย"]}
     assert any("ฉากสรุป" in x for x in content_issues(_lg))  # คำถามปิดท้ายไม่นับเป็นฉากสรุป
     _lg["segments"][-3] = {"lines": ["ง่ายๆคือปูนโรมันอุดรอยร้าวเล็กๆ ได้เอง"]}
