@@ -142,6 +142,39 @@
       "voice": "calm",
       "pattern": 1,
       "cutoff": 2200
+    },
+    {
+      "key": "nongmor-e7c999eaec",
+      "title": "ดอกถั่วลิสงบานบนดิน แต่ทำไมฝักไปโตใต้ดิน?",
+      "open": "myth",
+      "hook_look": "stamp",
+      "music": "am-f-c-g",
+      "bpm": 100,
+      "voice": "bright",
+      "pattern": 1,
+      "cutoff": 2800
+    },
+    {
+      "key": "nongmor-71ad078c1a",
+      "title": "โคลนภูเขาไฟไหลมาหลายชั่วโมง ทำไมคนยังไม่หนี?",
+      "open": "fact",
+      "hook_look": "slide",
+      "music": "d-bm-g-a",
+      "bpm": 92,
+      "voice": "steady",
+      "pattern": 0,
+      "cutoff": 3400
+    },
+    {
+      "key": "nongmor-0c8593adb2",
+      "title": "ที่เม็กซิโก คนไปคูหาเลือกผู้พิพากษาได้ยังไง?",
+      "open": "whatif",
+      "hook_look": "punch",
+      "music": "c-am-f-g",
+      "bpm": 84,
+      "voice": "lively",
+      "pattern": 0,
+      "cutoff": 2800
     }
   ]
 }

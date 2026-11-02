@@ -1,82 +1,6 @@
 {
  "clips": [
   {
-   "clip": "nongmor-a31eb9c4ee",
-   "layouts": [
-    "burst",
-    "arrow",
-    "burst",
-    "icon",
-    "warning",
-    "list",
-    "icon",
-    "icons",
-    "speech"
-   ],
-   "icons": [
-    "battery",
-    "drop",
-    "question",
-    "person"
-   ],
-   "custom": [
-    "custom:mortar-lump"
-   ],
-   "open": [
-    "curious"
-   ],
-   "close": [
-    "plush"
-   ]
-  },
-  {
-   "clip": "nongmor-cb2c0b0a6f",
-   "layouts": [
-    "word",
-    "number",
-    "list",
-    "icons"
-   ],
-   "icons": [
-    "fire",
-    "drop"
-   ],
-   "custom": [
-    "custom:rolling_fireball_feet",
-    "custom:soaked-canvas-suit",
-    "custom:rolling_fireball_feet",
-    "custom:wet_body_water_rules"
-   ],
-   "open": [
-    "gasp"
-   ],
-   "close": [
-    "point-down"
-   ]
-  },
-  {
-   "clip": "nongmor-b857a46228",
-   "layouts": [
-    "word",
-    "word",
-    "icons",
-    "question"
-   ],
-   "icons": [
-    "love",
-    "bell"
-   ],
-   "custom": [
-    "custom:lab-mouse"
-   ],
-   "open": [
-    "shrug"
-   ],
-   "close": [
-    "heart"
-   ]
-  },
-  {
    "clip": "nongmor-91e11ae716",
    "layouts": [
     "list",
@@ -363,6 +287,66 @@
    "custom": [],
    "open": [
     "curious"
+   ],
+   "close": [
+    "plush"
+   ]
+  },
+  {
+   "clip": "nongmor-e7c999eaec",
+   "layouts": [
+    "icons"
+   ],
+   "icons": [
+    "love",
+    "bell"
+   ],
+   "custom": [
+    "custom:peg-gravity-soil",
+    "custom:underground-pod-clock"
+   ],
+   "open": [
+    "magnify"
+   ],
+   "close": [
+    "hope"
+   ]
+  },
+  {
+   "clip": "nongmor-71ad078c1a",
+   "layouts": [
+    "list"
+   ],
+   "icons": [],
+   "custom": [
+    "custom:mudflow-town",
+    "custom:unclear-warning"
+   ],
+   "open": [
+    "run"
+   ],
+   "close": [
+    "plush"
+   ]
+  },
+  {
+   "clip": "nongmor-0c8593adb2",
+   "layouts": [
+    "word",
+    "list",
+    "list",
+    "equation",
+    "icons"
+   ],
+   "icons": [
+    "love",
+    "bell"
+   ],
+   "custom": [
+    "custom:ballot_box"
+   ],
+   "open": [
+    "newspaper"
    ],
    "close": [
     "plush"
