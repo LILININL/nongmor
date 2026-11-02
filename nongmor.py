@@ -126,7 +126,7 @@ DOCTOR_PROMPT = """เขียนบทคลิปภาษาไทยตา�
 {task}
 ห้ามซ้ำกับเรื่องที่ทำไปแล้ว: {done}
 
-- บุคลิกน้องหมอ: สงสัยไปซะทุกอย่าง ชอบตั้งคำถามแบบ "...กันนะ?" "...ได้ยังไงล่ะ?" แล้วค่อยๆ เฉลยแบบตื่นเต้น สุภาพ ลงท้าย "ครับ" บ้าง
+- บุคลิกน้องหมอ: สงสัยไปซะทุกอย่าง ชอบตั้งคำถามแบบ "...กันนะ?" "...ได้ยังไงล่ะ?" แล้วเฉลยแบบตื่นเต้นและอธิบายให้เข้าใจง่ายทีละขั้น สุภาพ ลงท้าย "ครับ" บ้าง
   เรื่องผีหรือเรื่องน่ากลัว น้องหมอเล่าแบบกลัวๆ แต่อยากรู้ เรื่องเศร้าเล่าแบบเห็นใจ อารมณ์ตามเรื่อง
 - คำลงท้ายสะกดให้ถูก: "ล่ะ" (ไม่ใช่ "ละ" หรือ "หล่ะ"), "นะ", "น่ะ", "จ้ะ" เขียนคำไทยตามพจนานุกรมทุกคำ
 """ + TONE_RULES + """
@@ -144,14 +144,14 @@ DOCTOR_PROMPT = """เขียนบทคลิปภาษาไทยตา�
   - แซวจุดที่แปลกหรือขัดกับความรู้สึกที่สุด บอกแค่ครึ่งเดียว ห้ามเฉลยคำตอบหรือตัวเลขเด็ด (ตัวเลขเด็ดใช้การเปรียบเทียบใกล้ตัวแทน)
   - คลิปต้องตอบสิ่งที่ชื่อสัญญาไว้ครบจริง ห้ามใช้คำว่า "ข่าวด่วน" ห้ามหลอก ห้ามเกินจริง ห้ามขึ้นต้นด้วย "ทำไม" ทุกครั้ง สลับรูปแบบ
 """ + TITLE_STYLE + """
-- คิด angle ก่อนเขียนบท: belief = สิ่งที่คนส่วนใหญ่เชื่อ/คาดไว้, contradiction = สิ่งที่ขัดกับความเชื่อนั้น, thai_link = เชื่อมกับชีวิตประจำวันคนไทยยังไง, question = คำถามเดียวที่คนดูอยากรู้คำตอบ เก็บคำตอบไว้ฉากเฉลยช่วง 40-70% ของคลิปและหลังฉาก 3
+- คิด angle ก่อนเขียนบท: belief = สิ่งที่คนส่วนใหญ่เชื่อ/คาดไว้, contradiction = สิ่งที่ขัดกับความเชื่อนั้น, thai_link = เชื่อมกับชีวิตประจำวันคนไทยยังไง, question = คำถามเดียวที่คนดูอยากรู้คำตอบ เก็บคำตอบไว้ฉากเฉลยช่วง 30-50% ของคลิปและหลังฉาก 3 แล้วใช้เวลาที่เหลืออธิบายกลไก หลักฐาน และสรุป
 - "reveal" = {{"answer": "คำตอบ/ตัวเลขเด็ดที่ชื่อคลิปแซวไว้ (เช่น 829 กิโลเมตร)", "scene": เลขฉากที่เฉลย (ต้องหลังฉาก 3)}} ระบบตรวจว่าชื่อ hook และ 2 ประโยคแรกไม่มีคำตอบนี้
 - "description" = แคปชันโพสต์ 2 บรรทัด: บรรทัดแรก = ประโยคชวนสงสัยที่ยังไม่เฉลย บรรทัดสอง = คำถามชวนคอมเมนต์ (ใช้ "comment_q") ใส่อีโมจิได้ 1 ตัว
 - "hashtags" = แฮชแท็ก 3-5 อัน (รวม #น้องหมอ) เป็นรายการ ["#...", ...]: หมวดกว้างภาษาไทย 2 อัน (เช่น #รู้หรือไม่ #สาระน่ารู้ #เรื่องแปลก #ข่าว #เรื่องผี #สปอยอนิเมะ) + เรื่องเฉพาะของคลิป 1-2 อัน + #น้องหมอ
   ห้ามแท็กสแปมกว้างๆ (#fyp #foryou #viral #trending #shorts #ฟีด #ขึ้นฟีด) ห้ามเว้นวรรคในแฮชแท็ก
 
 ตอบเป็น JSON อย่างเดียว ไม่มีข้อความอื่น:
-{{"angle": {{"belief": "...", "contradiction": "...", "thai_link": "...", "question": "..."}}, "title": "...", "hook": "2-5 คำ ไม่เกิน 22 ตัวอักษร (นับเว้นวรรค)", "reveal": {{"answer": "...", "scene": 9}}, "comment_q": "...?", "structure": {{"teaser": 2, "twist": 7, "payoff": 10, "loop": 13, "question": 14}}, "series": null, "description": "...", "hashtags": ["#...", "#น้องหมอ"], "sources": ["https://..."], "segments": [{{"lines": ["..."], "pose": "magnify", {example}"word": "..."}}, {{"lines": ["..."], "pose": "count", "beat": "b1", "boards": [{{"draw": "cause", "draw_text": ["sugar:กินหวาน", "เบาหวาน"]}}, {{"draw": "arrow", "draw_text": ["กินหวาน", "เบาหวาน", "นานปี"]}}], "word": "..."}}, {{"lines": ["..."], "pose": "think", "beat": "b1", "word": "..."}}]}}"""
+{{"angle": {{"belief": "...", "contradiction": "...", "thai_link": "...", "question": "..."}}, "title": "...", "hook": "2-5 คำ ไม่เกิน 22 ตัวอักษร (นับเว้นวรรค)", "reveal": {{"answer": "...", "scene": 6}}, "comment_q": "...?", "structure": {{"teaser": 2, "twist": 8, "payoff": 6, "loop": 13, "question": 14}}, "series": null, "description": "...", "hashtags": ["#...", "#น้องหมอ"], "sources": ["https://..."], "segments": [{{"lines": ["..."], "pose": "magnify", {example}"word": "..."}}, {{"lines": ["..."], "pose": "count", "beat": "b1", "boards": [{{"draw": "cause", "draw_text": ["sugar:กินหวาน", "เบาหวาน"]}}, {{"draw": "arrow", "draw_text": ["กินหวาน", "เบาหวาน", "นานปี"]}}], "word": "..."}}, {{"lines": ["..."], "pose": "think", "beat": "b1", "word": "..."}}]}}"""
 PHOTO_RULE = """- ฉาก 1 (cold open) ต้องมี "photo" เสมอ = ภาพจริงที่สะดุดตาที่สุดของทั้งเรื่อง (ตัวสิ่งนั้นชัดๆ ใกล้ๆ) ห้ามเว้นว่าง
 - ภาพจริงมาก่อน: ตั้งเป้าประมาณ 45-60% ของฉากมีภาพจริง (ภาพแสดงใหญ่เต็มจอ ไม่มีกรอบ) ฉากที่เหลือเป็นกระดานวาด ไม่ปล่อยให้เป็นกระดานวาดติดต่อกันเกิน 3 ฉาก
   เลือกสิ่งที่คนดูเห็นแล้วเข้าใจประโยคนั้นทันที: สถานที่ วัตถุ สัตว์ พืช อุปกรณ์ ยานอวกาศ หรือภาพที่ตรงเนื้อหา เปลี่ยนมุมหรือรายละเอียดเมื่อเปลี่ยนประเด็น
@@ -167,12 +167,18 @@ HOOK_RULES = OPENING_RULES + """- โครงคลิปให้คนดู�
   1) ฉาก 1 = cold open: ประโยคแซวที่ทำให้ต้องดูต่อ (ใกล้ตัวคนไทย / "ถ้า..." / ความขัดแย้ง) ห้ามเฉลยคำตอบหรือตัวเลขเด็ด ห้ามทักทาย ห้ามแนะนำตัว ห้ามเกริ่น ห้ามเริ่มด้วย "วันนี้" หรือ "สวัสดี"
      แบบเปิดรอบนี้ (สลับทุกคลิปไม่ให้ซ้ำแพทเทิร์น): {open_style}
   2) ฉาก 2 = ช่องว่างความสงสัย (ทีเซอร์): ขยายความแปลกให้คาใจขึ้นอีก บอกว่าเดี๋ยวจะเจออะไร แต่ยังไม่เฉลย ห้ามมีคำตอบหรือตัวเลขเด็ด
-  ฉาก 3 สัญญาว่าจะเฉลย ฉาก 4 เป็นต้นไปเล่ารายละเอียดข่าว คำตอบเก็บไว้ช่วง 40-70% ของคลิป แล้วค่อยๆ เฉลย ตัวเลขจริงพูดพร้อมการเปรียบเทียบใกล้ตัว (เช่น ไกลกว่ากรุงเทพไปเชียงใหม่)
-  3) ช่วง 50-60% ของคลิป = จุดหักมุม ข้อมูลจริงที่พลิกความเข้าใจ
+  ฉาก 3 สัญญาว่าจะเฉลย ฉาก 4 เป็นต้นไปเล่ารายละเอียดข่าว คำตอบหลักเฉลยช่วง 30-50% ของคลิป (คลิปยาวไม่ช้ากว่าราว 60 วินาที) ตัวเลขจริงพูดพร้อมการเปรียบเทียบใกล้ตัว (เช่น ไกลกว่ากรุงเทพไปเชียงใหม่)
+  3) ช่วง 50-60% ของคลิป = จุดหักมุม ข้อมูลจริงที่พลิกความเข้าใจ (ต้องเป็นข้อมูลใหม่ ไม่ใช่ประโยคบอกว่ากำลังจะหักมุม)
   4) ฉากเฉลย = ตอบประโยคแรก hook และชื่อคลิปให้ครบจริง ห้ามหลอกให้รอแล้วไม่เฉลย
-  5) ฉากก่อนคำถามปิด = ประโยควนกลับหาประโยคแรก (loop) ให้ต่อกับฉาก 1 ได้ลื่นเวลาคลิปเล่นซ้ำ
-  6) ฉากสุดท้าย = คำถามชวนคอมเมนต์ที่ตอบง่าย (ถามความเห็น เลือกข้าง หรือประสบการณ์คนดู) แล้วปิดขอค่าอาหารแมวตามกติกา
-- เปลี่ยนภาพทุก 5-8 วินาที (ภาพจริงสลับกระดานวาด) และแทรกจังหวะดึงความสนใจทุก 5-8 วินาที เช่น "แต่เดี๋ยวก่อน" คำถามสั้น ตัวเลขช็อก เปรียบเทียบใกล้ตัว
+     ต่อด้วยฉากอธิบายกลไก: เกิดขึ้นได้ยังไงทีละขั้น ฉากละ 1 ขั้น (เหตุ -> เกิดอะไรขึ้น -> ผล) ต่อกันด้วย "เพราะ" "พอ...ก็" "เลย" "สุดท้าย" ภาษาง่ายๆ ใช้ของใกล้ตัวเทียบในประโยคเดียวกับข้อมูล
+  4.1) ฉากสรุป 1-2 ฉาก (ก่อนฉากวนกลับ) = ตอบคำถามในชื่อคลิปตรงๆ ในประโยคเดียว ขึ้นต้นแบบ "สรุปคือ" หรือ "สรุปง่ายๆ" พูดให้หนักแน่นเท่าที่ข้อมูลยืนยัน + ข้อคิดที่เอาไปใช้ได้
+     (เล่าเรื่อง/สปอยการ์ตูน: เล่าเหตุการณ์ตามลำดับจนจบเรื่อง ไม่ต้องมีฉากอธิบายกลไกหรือคำว่า "สรุปคือ" ปิดด้วยประโยคที่บอกตอนจบชัดๆ)
+  5) ฉากก่อนคำถามปิด = ประโยควนกลับหาประโยคแรก (loop) ให้ต่อกับฉาก 1 ได้ลื่นเวลาคลิปเล่นซ้ำ (ฉากสรุปเป็นฉากวนกลับเองได้)
+  6) ฉากสุดท้าย = คำถามชวนคอมเมนต์ที่ตอบง่ายเกี่ยวกับเรื่องที่เพิ่งเล่า (ถามความเห็น เลือกข้าง หรือประสบการณ์คนดู ไม่เปิดประเด็นใหม่) แล้วปิดขอค่าอาหารแมวตามกติกา
+- เปลี่ยนภาพทุก 5-8 วินาที (ภาพจริงสลับกระดานวาด) และให้ข้อมูลใหม่ทุก 5-8 วินาที (ตัวเลข ตัวอย่าง ขั้นของกลไก เปรียบเทียบใกล้ตัว) คำถามสั้นหรือคำอุทานใช้ได้เมื่ออยู่ในประโยคเดียวกับข้อมูลใหม่
+- 2026-11-01c ทุกประโยคต้องมีข้อมูลใหม่หรือเป็นขั้นต่อจากประโยคก่อน ห้ามพูดซ้ำความเดิมด้วยคำใหม่ (ยกเว้นฉาก 2-3 ทีเซอร์/สัญญาว่าจะเฉลย ฉากสรุป ฉากวนกลับ และฉากสุดท้าย)
+  ห้ามประโยคที่แค่เกริ่น บอกให้รอ หรือประกาศโครงเรื่อง เช่น "ฟังดีๆ" "หักมุมมาแล้ว" "ประเด็นพลิกอยู่ตรงนี้" "เตรียมเปลี่ยนใจ" "อย่าเพิ่งกระพริบตา" "แต่ช้าก่อน"
+  ข้อควรระวัง/สิ่งที่ยังไม่ยืนยัน พูดรวมทั้งคลิปไม่เกิน 2 ประโยค พูดครั้งเดียวต่อจากข้อมูลที่เกี่ยวข้อง สิ่งที่ยืนยันแล้วพูดให้หนักแน่น ห้ามใส่ "อาจ" ทุกประโยค
 - "hook" = ข้อความตัวใหญ่บนจอช่วง 2 วินาทีแรก ภาษาไทย 2-5 คำ ไม่เกิน 22 ตัวอักษร (นับเว้นวรรค) ห้ามอีโมจิ ห้ามตัวอังกฤษ สไตล์เดียวกับชื่อคลิป:
   แซว ไม่เฉลย ภาษาพูด ต้องจบด้วย ! หรือ ? ไม่ซ้ำชื่อคลิป เช่น "ลิ้นปลาหายไปไหน!?" "นึกว่าแก๊สรั่ว!?" ห้ามมีตัวเลขเด็ด ต้องเป็นสิ่งที่คลิปเฉลยจริง
 - "comment_q" = คำถามชวนคอมเมนต์ (ประโยคเดียวกับในฉากสุดท้าย) ลงท้ายด้วย "?"
@@ -454,7 +460,7 @@ def clean_meta(plan):
     st = plan.get("structure") if isinstance(plan.get("structure"), dict) else {}
     q = min(max(_num(st.get("question"), n), 2), n)
     st = {"teaser": min(max(_num(st.get("teaser"), 2), 2), n), "twist": min(max(_num(st.get("twist"), round(n * 0.55)), 2), n),
-          "payoff": min(max(_num(st.get("payoff"), round(n * 0.75)), 2), n), "loop": min(max(_num(st.get("loop"), q - 1), 2), n), "question": q}
+          "payoff": min(max(_num(st.get("payoff"), round(n * 0.45)), 2), n), "loop": min(max(_num(st.get("loop"), q - 1), 2), n), "question": q}
     plan["structure"] = st
     cq = str(plan.get("comment_q") or "").strip()
     if not cq:
@@ -591,6 +597,44 @@ def opening_issues(plan):
     return out
 
 
+# 2026-11-01c: บทปูนโรมันมีประโยคเกริ่นว่าง 5 ประโยคติด คำเตือนซ้ำ 6 ประโยค และไม่มีสรุป (ผู้ใช้ว่างงและไม่มีข้อสรุป)
+ANNOUNCE = re.compile(r"หักมุมมาแล้ว|ประเด็นพลิกอยู่|จุดพลิกอยู่|เตรียมเปลี่ยนใจ|อย่าเพิ่งกระพริบ|อย่ากระพริบ|ฟังดีๆ|ฟังให้ดี|อย่าเพิ่งไปไหน|รอดูให้ดี")  # ประกาศโครงเรื่องล้วน
+TEASER = re.compile(r"หักมุม(?:คือ)?|ประเด็นพลิก|จุดพลิก(?:คือ)?|ช้าก่อน|เดี๋ยวก่อน|ดูให้จบ")  # คำเกริ่น ใช้ได้ถ้าประโยคเดียวกันมีข้อมูล
+HEDGE = re.compile(r"การันตี|ห้ามเหมา|อย่าเหมา|ยังไม่ยืนยัน|ยังไม่ได้ทดสอบ|ยังไม่มีใคร(?:ยืนยัน|พิสูจน์)|ยังพิสูจน์ไม่ได้|ไม่ทั่วทุก|ยังสรุปไม่ได้|อย่าเพิ่งเชื่อ")
+SUMMARY = re.compile(r"สรุป(?!แล้วคุณ)|พูดง่ายๆ|ง่ายๆ\s*คือ|คำตอบคือ")
+SUMMARY_MIN_SECONDS = 60  # คลิปราว 60 วิขึ้นไปต้องมีฉากสรุป (วัดจาก est_seconds ไม่ใช่จำนวนฉาก)
+
+
+def is_teaser(line):
+    """ประโยคที่แค่เกริ่น/บอกให้รอ: มีคำประกาศโครงเรื่อง หรือมีคำเกริ่นแล้วเหลือเนื้อหาไม่ถึง 8 ตัวอักษรและไม่มีตัวเลข"""
+    if ANNOUNCE.search(line):
+        return True
+    if not TEASER.search(line):
+        return False
+    rest = _FILLER.sub("", TEASER.sub("", line))
+    return len(rest) < 8 and not re.search(r"[0-9๐-๙]", line)
+
+
+def content_issues(plan):
+    """ประโยคเกริ่นที่ไม่มีข้อมูล (หลังฉาก 3 ได้ไม่เกิน 1) · คำเตือนไม่เกิน 2 ประโยค · คลิปยาวต้องมีฉากสรุปก่อนฉากคำถามปิด
+    plan["narrative"] (เล่าเรื่อง/สปอยการ์ตูน) = ไม่บังคับฉากสรุป และไม่นับคำเกริ่นในบทพูดตัวละคร (นับเฉพาะคำประกาศโครงเรื่อง)"""
+    lines = [" ".join(map(str, s.get("lines", []))) for s in plan.get("segments", [])]
+    narrative = bool(plan.get("narrative"))
+    out = []
+    teasers = [i for i, l in enumerate(lines[3:], 4) if (ANNOUNCE.search(l) if narrative else is_teaser(l))]
+    if len(teasers) > 1:
+        out.append(f"มีประโยคเกริ่น/บอกให้รอที่ไม่มีข้อมูล {len(teasers)} ประโยค (ฉาก {', '.join(map(str, teasers))}) เปลี่ยนเป็นข้อมูลจริงหรือขั้นของกลไก")
+    hedges = [i for i, l in enumerate(lines, 1) if HEDGE.search(l)]
+    if len(hedges) > 2:
+        out.append(f"พูดคำเตือน/ยังไม่ยืนยัน {len(hedges)} ประโยค (ฉาก {', '.join(map(str, hedges))}) รวมให้เหลือไม่เกิน 2 ประโยค")
+    if not narrative and est_seconds(plan) >= SUMMARY_MIN_SECONDS and not any(SUMMARY.search(l) for l in lines[-7:-1]):
+        out.append(SUMMARY_ISSUE)
+    return out
+
+
+SUMMARY_ISSUE = "ไม่มีฉากสรุปท้ายคลิป ต้องมีประโยค \"สรุปคือ...\" ตอบคำถามในชื่อคลิปตรงๆ ก่อนฉากวนกลับ"
+
+
 def number_issues(plan):
     # 2026-11-01a: ตัวเลขที่ใช้ขายชื่อคลิปต้องมีในบทพูดจริง
     numbers = lambda text: set(re.findall(r"[0-9๐-๙]{2,}", _flat(text)))
@@ -607,6 +651,7 @@ def check_plan(plan):
     issues += stiff_issues(plan)  # 2026-10-31h: ภาษาแข็ง
     issues += opening_issues(plan) + number_issues(plan)  # 2026-11-01a
     issues += title_clarity_issues(plan["title"])  # 2026-11-01b
+    issues += content_issues(plan)  # 2026-11-01c
     if not hook_ok(plan.get("hook", ""), plan.get("title", "")):
         issues.append("hook ต้องจบด้วย ! หรือ ? ไม่ซ้ำชื่อคลิปหรือส่วนต้นของชื่อคลิป และไม่เกิน 22 ตัวอักษร")
     issues += spoiler_issues(plan)  # 2026-10-31g: ชื่อ/hook/2 ประโยคแรกห้ามเฉลย (แทนกฎเดิม "ชื่อต้องมีตัวเลข")
@@ -650,20 +695,26 @@ def length_target(seconds, collab=False):
     return "explicit", s, s
 
 
+# 2026-11-01c: คลิปยาวเติมเวลาด้วยข้อมูลจริง (กลไก ตัวอย่าง หลักฐาน) ไม่ใช่ประโยคเร้าอารมณ์ คำเตือนซ้ำ หรือพูดซ้ำ
+LONG_RULE = ("\n- คลิปยาว: ทุก 20-30 วินาทีต้องมีข้อมูลใหม่จริงที่ทำให้ร้อง \"ห๊ะ\" (ตัวเลข หลักฐาน ตัวอย่าง หรือขั้นของกลไก) ยังต้องมี hook ทีเซอร์ หักมุมหลัก ฉากสรุป"
+             " และเปลี่ยนภาพทุก 5-8 วินาที เหมือนคลิปสั้น ถ้าข้อมูลจริงไม่พอ ให้ขยายการอธิบายกลไกทีละขั้นและยกตัวอย่างใกล้ตัว ห้ามพูดซ้ำ ห้ามเติมคำเตือนทั่วไปหรือประโยคเร้าอารมณ์")
+
+
 def length_rule(mode, lo, hi):
     if mode == "auto" and hi > AUTO_SECONDS[1]:  # รวมพลัง: เรื่องยาว
         return (f"- ความยาว: ผู้ใช้ไม่ได้กำหนด (โหมดรวมพลัง เรื่องยาว) เลือกเองระหว่าง {lo}-{hi} วินาที (บทรวม {lo * CHARS_PER_SEC}-{hi * CHARS_PER_SEC} ตัวอักษร) ตามขนาดเรื่อง ห้ามยืดน้ำ"
-                "\n- คลิปยาว: ทุก 20-30 วินาทีต้องมีข้อมูลใหม่ที่ทำให้ร้อง \"ห๊ะ\" (หักมุมย่อย) ยังต้องมี hook ทีเซอร์ หักมุมหลัก และเปลี่ยนภาพทุก 5-8 วินาที เหมือนคลิปสั้น\n" + SERIES_RULE)
+                + LONG_RULE + "\n" + SERIES_RULE)
     if mode == "auto":
         return (f"- ความยาว: ผู้ใช้ไม่ได้กำหนด เลือกเองระหว่าง {lo}-{hi} วินาที (บทรวม {lo * CHARS_PER_SEC}-{hi * CHARS_PER_SEC} ตัวอักษร) ตามขนาดเรื่อง"
                 " เรื่องประเด็นเดียว 45-55 วินาที เรื่องหลายขั้น 60-75 วินาที ห้ามยืดน้ำ\n" + SERIES_RULE)
-    long = f"\n- คลิปยาว: ทุก 20-30 วินาทีต้องมีข้อมูลใหม่ที่ทำให้ร้อง \"ห๊ะ\" (หักมุมย่อย) ยังต้องมี hook ทีเซอร์ หักมุมหลัก และเปลี่ยนภาพทุก 5-8 วินาที เหมือนคลิปสั้น" if lo > 90 else ""
-    return f"- ความยาว: ผู้ใช้กำหนดเอง {lo} วินาที บทรวมใกล้เคียง {lo * CHARS_PER_SEC} ตัวอักษร ขาดหรือเกินได้ไม่เกิน 10% ห้ามย่อหรือยืดเกินนี้" + long
+    return (f"- ความยาว: ผู้ใช้กำหนดเอง {lo} วินาที บทรวมใกล้เคียง {lo * CHARS_PER_SEC} ตัวอักษร ขาดหรือเกินได้ไม่เกิน 10% ห้ามย่อหรือยืดเกินนี้"
+            " ห้ามยืดน้ำ ห้ามพูดซ้ำ" + (LONG_RULE if lo > 90 else ""))
 
 
 EXPAND_PROMPT = """บทคลิปด้านล่างสั้นไป {got} ตัวอักษร ผู้ใช้ต้องการ {want} ตัวอักษร (คลิป {seconds} วินาที)
-เพิ่มฉากเนื้อหาจริงที่ตรวจสอบได้ (รายละเอียด ตัวอย่าง ตัวเลข หักมุมย่อย) ให้ได้ {low}-{high} ตัวอักษร ห้ามยืดน้ำหรือพูดซ้ำ
-คงฉาก 1 (cold open) ฉากทีเซอร์ ฉากวนกลับ และฉากสุดท้าย (คำถามชวนคอมเมนต์ + ขอค่าอาหารแมว) ไว้เหมือนเดิม ฉากละ 1 ประโยคไม่เกิน 40 ตัวอักษร
+เพิ่มฉากเนื้อหาจริงที่ตรวจสอบได้ (รายละเอียด ตัวอย่าง ตัวเลข ขั้นของกลไก) ให้ได้ {low}-{high} ตัวอักษร ห้ามยืดน้ำหรือพูดซ้ำ ห้ามเติมประโยคเกริ่น/บอกให้รอ หรือคำเตือนซ้ำ
+ถ้าบทมี "research" ให้ใช้ข้อเท็จจริงในนั้นที่ยังไม่ได้พูดก่อน
+คงฉาก 1 (cold open) ฉากทีเซอร์ ฉากสรุป ฉากวนกลับ และฉากสุดท้าย (คำถามชวนคอมเมนต์ + ขอค่าอาหารแมว) ไว้เหมือนเดิม (ยังไม่มีฉากสรุป "สรุปคือ..." ให้เพิ่มก่อนฉากวนกลับ) ฉากละ 1 ประโยคไม่เกิน 40 ตัวอักษร
 แต่ละฉากใช้รูปแบบเดิม (lines, pose, photo, photo_alt, beat, boards, word) แก้ "structure" ให้ตรงเลขฉากใหม่ (หักมุมหลักอยู่ราว 50-60%)
 ตอบเป็น JSON เดิมทั้งก้อน (title, hook, comment_q, structure, description, hashtags, sources, segments) อย่างเดียว:
 {plan}"""
@@ -681,6 +732,7 @@ REVIEW_PROMPT = OPENING_RULES + """ตรวจบทคลิปสั้นด
 4) แคปชัน: บรรทัดแรกชวนสงสัยไม่เฉลย บรรทัดสองคำถามชวนคอมเมนต์ แฮชแท็ก 3-5 อัน (กว้างภาษาไทย 2 + เรื่องเฉพาะ 1-2 + #น้องหมอ) ไม่มีแท็กสแปม
 5) structure เลขฉากถูกต้อง: teaser = ฉากทีเซอร์ (ปกติ 2), twist = หักมุมหลัก (50-60%), payoff = ฉากเฉลย, loop = ฉากวนกลับหาประโยคแรก, question = ฉากคำถามชวนคอมเมนต์
 6) ถ้าประโยคแรกทักทาย/เกริ่น หรือขาดคำถามชวนคอมเมนต์ในฉากสุดท้าย ให้แก้บทพูดฉากนั้น (ฉากละ 1 ประโยคไม่เกิน 40 ตัวอักษร อักษรไทยล้วน ฉากสุดท้ายต้องยังมีประโยคขอค่าอาหารแมว)
+7) ถ้าโค้ดเจอประโยคเกริ่นที่ไม่มีข้อมูล คำเตือนเกิน 2 ประโยค หรือไม่มีฉากสรุป ให้เขียนประโยคฉากนั้นใหม่ใน "lines" เป็นข้อเท็จจริงใน "research" ที่บทยังไม่ได้พูด ขั้นของกลไก หรือประโยคสรุป "สรุปคือ..." (ห้ามแต่งข้อเท็จจริงเพิ่ม ห้ามพูดซ้ำประโยคอื่น)
 ปัญหาที่โค้ดตรวจเจอ: {issues}
 
 ตอบ JSON อย่างเดียว ใส่เฉพาะช่องที่ต้องแก้:
@@ -710,12 +762,13 @@ def length_window(mode, lo, hi):
 LENGTH_PROMPT = """บทคลิปด้านล่างยาวประมาณ {got} วินาที แต่ต้องยาว {want} วินาที{who} ({tol})
 {how}
 ตอนนี้บทพูดรวม {chars} ตัวอักษร {nseg} ฉาก ต้องเป็นราว {target} ตัวอักษร (ระหว่าง {low}-{high} ตัวอักษร)
-คงฉาก 1 (cold open) ฉากทีเซอร์ ฉากวนกลับ และฉากสุดท้าย (คำถามชวนคอมเมนต์ลงท้าย "?" + ขอค่าอาหารแมว) ไว้ ห้ามเปลี่ยน title, hook, comment_q
+คงฉาก 1 (cold open) ฉากทีเซอร์ ฉากสรุป ("สรุปคือ..." ถ้ายังไม่มีและคลิปยาว 60 วินาทีขึ้นไปให้เพิ่ม 1 ฉากก่อนฉากวนกลับ) ฉากวนกลับ และฉากสุดท้าย (คำถามชวนคอมเมนต์ลงท้าย "?" + ขอค่าอาหารแมว) ไว้ ห้ามเปลี่ยน title, hook, comment_q
 ฉากละ 1 ประโยคไม่เกิน 40 ตัวอักษร แต่ละฉากใช้รูปแบบเดิม (lines, pose, photo, photo_alt, beat, boards, word) แก้ "structure" ให้ตรงเลขฉากใหม่ (หักมุมหลักอยู่ราว 50-60%)
 ตอบเป็น JSON เดิมทั้งก้อน (title, hook, comment_q, structure, description, hashtags, sources, segments) อย่างเดียว:
 {plan}"""
-LENGTH_HOW = {"expand": "เพิ่มฉากเนื้อหาจริงที่ตรวจสอบได้ (รายละเอียด ตัวอย่าง ตัวเลข หักมุมย่อย) จากเรื่องเดิม ห้ามยืดน้ำ ห้ามพูดซ้ำ ห้ามแต่งข้อเท็จจริงที่ไม่แน่ใจ",
-              "trim": "ตัดรายละเอียดรองและประโยคซ้ำความออก ลบฉากที่ไม่จำเป็นได้ เก็บข้อเท็จจริงหลัก จุดหักมุม และฉากเฉลยไว้"}
+LENGTH_HOW = {"expand": "เพิ่มฉากเนื้อหาจริงที่ตรวจสอบได้ (รายละเอียด ตัวอย่าง ตัวเลข ขั้นของกลไก) จากเรื่องเดิม ใช้ข้อเท็จจริงใน \"research\" ที่ยังไม่ได้พูดก่อน (ถ้ามี)"
+                        " ห้ามยืดน้ำ ห้ามพูดซ้ำ ห้ามเติมประโยคเกริ่น/บอกให้รอ หรือคำเตือนซ้ำ ห้ามแต่งข้อเท็จจริงที่ไม่แน่ใจ",
+              "trim": "ตัดรายละเอียดรอง ประโยคซ้ำความ และประโยคเกริ่นที่ไม่มีข้อมูลออก ลบฉากที่ไม่จำเป็นได้ เก็บข้อเท็จจริงหลัก จุดหักมุม ฉากเฉลย ฉากอธิบายกลไก และฉากสรุปไว้"}
 
 
 def _issue_kinds(issues):
@@ -742,7 +795,7 @@ def enforce_length(plan, mode, lo, hi, ai, log):
         res = ask_ai(LENGTH_PROMPT.format(got=round(got), want=round(want), who=" (ผู้ใช้กำหนดเอง)" if mode == "explicit" else "",
                                           tol="ขาดหรือเกินได้ไม่เกิน 5%", how=LENGTH_HOW[how], chars=chars, nseg=len(plan["segments"]),
                                           target=target, low=int(target * 0.97), high=int(target * 1.03),
-                                          plan=json.dumps({k: plan.get(k) for k in ("title", "hook", "angle", "reveal", "comment_q", "structure", "description", "hashtags", "sources", "segments")},
+                                          plan=json.dumps({k: plan.get(k) for k in ("title", "hook", "angle", "reveal", "comment_q", "structure", "description", "hashtags", "sources", "research", "segments")},
                                                           ensure_ascii=False)), ai, log=log)
         segs = res.get("segments") if isinstance(res, dict) else None
         if not isinstance(segs, list) or len(segs) < 3:
@@ -756,7 +809,7 @@ def enforce_length(plan, mode, lo, hi, ai, log):
         clean_meta(new)
         now = est_seconds(new)
         after = check_plan(new)
-        worse = _issue_kinds(after) - _issue_kinds(before)
+        worse = _issue_kinds(after) - _issue_kinds(before) - _issue_kinds([SUMMARY_ISSUE])  # 2026-11-01c: ฉากสรุปขึ้นกับความยาว ไม่นับว่าทำกฎพัง
         if abs(now - want) < abs(got - want) and not worse:
             plan = new
             info.update({"pass": how, "est": now})
@@ -927,8 +980,9 @@ def review_plan(plan, ai, log):
     try:
         fix = ask_ai(REVIEW_PROMPT.format(issues="; ".join(issues) or "-", plan=json.dumps(
             {k: plan.get(k) for k in ("title", "hook", "angle", "reveal", "comment_q", "structure", "description", "hashtags")} |
-            {"segments": [{"scene": i, "lines": s.get("lines"), "photo": s.get("photo", "")} for i, s in enumerate(plan["segments"], 1)]},
-            ensure_ascii=False)), ai, log=log)
+            {"segments": [{"scene": i, "lines": s.get("lines"), "photo": s.get("photo", "")} for i, s in enumerate(plan["segments"], 1)]} |
+            ({"research": {k: (plan.get("research") or {}).get(k) for k in ("answer", "mechanism", "facts")}} if plan.get("research") else {}),
+            ensure_ascii=False)[:14000]), ai, log=log)
     except Exception as e:
         log(f"ตรวจ hook/ชื่อคลิปไม่สำเร็จ ({e}) ใช้บทเดิม")
         return plan, issues
@@ -997,12 +1051,44 @@ RESEARCH_PROMPT = """รวมพลัง AI ขั้นที่ 1: คุณ
 {task}
 ห้ามซ้ำกับเรื่องที่ทำไปแล้ว: {done}
 
-- ถ้าโจทย์ให้เลือกเรื่องเอง: คิดเรื่องที่เข้าโจทย์ 5 เรื่อง ให้คะแนนความใกล้ตัว/ความช็อกที่เป็นเรื่องจริง แล้วเลือก 1 เรื่อง
-- ค้นเว็บตรวจข้อเท็จจริงของเรื่องที่เลือก (ไม่เกิน 4 ครั้ง) เก็บเฉพาะที่มีแหล่งที่มาจริง ห้ามแต่งตัวเลข
-- หาจุดหักมุม (สิ่งที่คนส่วนใหญ่เข้าใจผิดหรือคาดไม่ถึง) ตัวเลขเด็ด (ไว้เฉลยกลางคลิป ไม่ใช่ใส่ในชื่อ) และสิ่งใกล้ตัวคนไทยที่ใช้เปรียบเทียบได้
+- ถ้าโจทย์ให้เลือกเรื่องเอง: คิดเรื่องที่เข้าโจทย์ 5 เรื่อง ให้คะแนนความใกล้ตัว/ความช็อกที่เป็นเรื่องจริง แล้วเลือก 1 เรื่อง (เลือกเรื่องที่มีข้อมูลจริงพอเล่าได้ {seconds} วินาที)
+- ค้นเว็บตรวจข้อเท็จจริงของเรื่องที่เลือก (ขั้นนี้ค้นได้ไม่เกิน 6 ครั้ง ใช้แทนกติกาจำนวนครั้งในโจทย์) เก็บเฉพาะที่มีแหล่งที่มาจริง ห้ามแต่งตัวเลข
+- คลิปนี้ยาว {seconds} วินาที ต้องมีข้อเท็จจริงคนละเรื่องกันอย่างน้อย {min_facts} ข้อ (ไม่นับข้อที่พูดซ้ำความเดิม) เพื่อไม่ต้องยืดบทด้วยการพูดซ้ำ
+- "answer" = คำตอบของคำถามหลักแบบพูดตรงๆ 1 ประโยค เท่าที่หลักฐานรองรับ
+- "mechanism" = เกิดขึ้นได้ยังไง ทีละขั้น 2-5 ขั้น (เหตุ -> เกิดอะไรขึ้น -> ผล) ภาษาง่ายๆ ขั้นละ 1 ประโยค
+- หาจุดหักมุม (สิ่งที่คนส่วนใหญ่เข้าใจผิดหรือคาดไม่ถึง) ตัวเลขเด็ด และสิ่งใกล้ตัวคนไทยที่ใช้เปรียบเทียบได้
+- "cautions" = เฉพาะข้อจำกัดสำคัญจริงๆ ไม่เกิน 2 ข้อ สิ่งที่ยืนยันแล้วใส่ใน facts ให้ชัด
 ตอบ JSON อย่างเดียว:
-{{"topic": "...", "why": "ทำไมคนดูต้องสนใจ", "facts": [{{"fact": "ข้อเท็จจริงภาษาไทย", "source": "https://..."}}],
+{{"topic": "...", "why": "ทำไมคนดูต้องสนใจ", "answer": "...", "mechanism": ["ขั้นที่ 1", "ขั้นที่ 2"], "facts": [{{"fact": "ข้อเท็จจริงภาษาไทย", "source": "https://..."}}],
  "numbers": ["ตัวเลขจริง + หน่วย"], "twist": "...", "myths": ["ความเชื่อผิดที่พบบ่อย"], "cautions": ["สิ่งที่ยังไม่ยืนยัน ห้ามพูดว่าจริง"], "photos": ["คำค้นภาพจริงภาษาอังกฤษ"]}}"""
+# 2026-11-01c: ข้อมูลค้นคว้าได้น้อยเกินความยาว (3 ข้อ/170 วิ) = ค้นเพิ่มอีก 1 รอบ
+MORE_FACTS_PROMPT = """ข้อมูลค้นคว้าเรื่อง "{topic}" ด้านล่างมีข้อเท็จจริง {got} ข้อ ไม่พอสำหรับคลิป {seconds} วินาที (ต้องการอย่างน้อย {want} ข้อ)
+ค้นเว็บเพิ่ม (ไม่เกิน 4 ครั้ง) หาข้อเท็จจริงใหม่ของเรื่องเดิมที่ไม่ซ้ำกับที่มี โดยเฉพาะกลไกว่ามันเกิดขึ้นยังไงทีละขั้น หลักฐาน ตัวอย่างจริง และตัวเลขจริง
+ห้ามเปลี่ยนเรื่อง ห้ามแต่ง เก็บเฉพาะที่มีแหล่งที่มาจริง
+ตอบ JSON อย่างเดียว: {{"facts": [{{"fact": "ข้อเท็จจริงภาษาไทย", "source": "https://..."}}], "mechanism": ["ขั้นที่ 1", "..."], "answer": "..."}}
+
+ข้อมูลเดิม:
+{facts}"""
+
+
+def fact_quota(seconds):
+    """ข้อเท็จจริงขั้นต่ำต่อความยาวคลิป ราว 1 ข้อต่อ 14 วิ (170 วิ = 13 ข้อ) ไม่ต่ำกว่า 5"""
+    return max(5, math.ceil(max(0, seconds) / 14))
+
+
+def merge_facts(facts, more):
+    """รวมข้อมูลค้นคว้ารอบเพิ่มเข้ากับของเดิม ตัดข้อที่ข้อความซ้ำกัน · กลไก/คำตอบใช้ของใหม่เมื่อของเดิมว่าง"""
+    if not isinstance(facts.get("facts"), list):
+        facts["facts"] = []
+    seen = {_flat(f.get("fact")) for f in facts["facts"] if isinstance(f, dict)}
+    for f in more.get("facts") if isinstance(more.get("facts"), list) else []:
+        if isinstance(f, dict) and str(f.get("fact") or "").strip() and _flat(f["fact"]) not in seen:
+            facts["facts"].append(f)
+            seen.add(_flat(f["fact"]))
+    for k in ("mechanism", "answer"):
+        if not facts.get(k) and more.get(k):
+            facts[k] = more[k]
+    return facts
 
 COLLAB_FACTS = """
 
@@ -1018,6 +1104,10 @@ CRITIC_PROMPT = """รวมพลัง AI ขั้นที่ 3: คุณ�
 (5) ช่วงไหนน่าเบื่อ ยืด หรือภาพไม่เปลี่ยนนาน
 (6) ภาษาแข็ง: อ่านออกเสียงทุกประโยค ประโยคไหนฟังเป็นสำนวนแปล ภาษาข่าว หรือทางการ (เช่น "ส่งผลให้" "ดังกล่าว" "ได้รับการ" "มีความยาว" "ถือเป็น")
     ใส่ใน "stiff" พร้อมเลขฉากและประโยคที่พูดแบบคนไทยจริง แล้วใส่คำสั่งแก้ใน "fixes"
+(7) ความเข้าใจ: คนดูที่ไม่รู้เรื่องนี้มาก่อน ดูจบแล้วพูดคำตอบและกลไก (เกิดขึ้นได้ยังไง) ได้ใน 1 ประโยคไหม ใส่ใน "clear" = true/false
+(8) ประโยคว่าง: ฉากไหนแค่เกริ่น/บอกให้รอ/ประกาศว่าจะหักมุม (เช่น "ฟังดีๆ" "หักมุมมาแล้ว" "เตรียมเปลี่ยนใจ") หรือพูดซ้ำความของฉากก่อน ใส่เลขฉากใน "filler"
+(9) ตอนจบ: มีฉากสรุปตอบคำถามในชื่อคลิปตรงๆ ไหม คำเตือน/ข้อจำกัดพูดซ้ำเกิน 2 ประโยคไหม (ใส่ใน problems และ fixes)
+ให้คะแนน 7 ขึ้นไปเฉพาะบทที่ข้อ (2) (7) (8) (9) ผ่าน
 ข้อมูลค้นคว้า:
 {facts}
 
@@ -1025,10 +1115,12 @@ CRITIC_PROMPT = """รวมพลัง AI ขั้นที่ 3: คุณ�
 {plan}
 
 ตอบ JSON อย่างเดียว:
-{{"honest": true/false, "score": 0-10, "problems": ["..."], "fixes": ["คำสั่งแก้ที่ทำได้จริง ระบุเลขฉาก"], "title": "ชื่อที่ดีกว่า (ถ้ามี)", "hook": "hook ที่ดีกว่า (ถ้ามี)", "line1": "ประโยคแรกที่ดีกว่า (ถ้ามี)", "stiff": [{{"scene": 0, "was": "...", "say": "..."}}]}}"""
+{{"honest": true/false, "score": 0-10, "clear": true/false, "filler": [0], "problems": ["..."], "fixes": ["คำสั่งแก้ที่ทำได้จริง ระบุเลขฉาก"], "title": "ชื่อที่ดีกว่า (ถ้ามี)", "hook": "hook ที่ดีกว่า (ถ้ามี)", "line1": "ประโยคแรกที่ดีกว่า (ถ้ามี)", "stiff": [{{"scene": 0, "was": "...", "say": "..."}}]}}"""
 
 MERGE_PROMPT = """รวมพลัง AI ขั้นสุดท้าย: แก้บทด้านล่างตามคำวิจารณ์ของบรรณาธิการ เฉพาะข้อที่ทำให้คลิปดีขึ้นและยังซื่อสัตย์ต่อข้อมูลค้นคว้า
-คงความยาวบทเดิม (ขาดหรือเกินได้ไม่เกิน 10%) คงกติกาเดิมทุกข้อ: ฉากละ 1 ประโยคไม่เกิน 40 ตัวอักษร อักษรไทยล้วน ฉากสุดท้ายมีคำถามชวนคอมเมนต์และขอค่าอาหารแมว
+ฉากใน "filler" (ประโยคว่าง/ซ้ำ) ให้เปลี่ยนเป็นข้อเท็จจริงหรือขั้นของกลไกจากข้อมูลค้นคว้าที่ยังไม่ได้ใช้ ถ้าไม่มีให้ลบฉากนั้นทิ้ง ห้ามเติมประโยคเร้าอารมณ์หรือคำเตือนซ้ำแทน
+ต้องมีฉากอธิบายกลไกทีละขั้น และฉากสรุปตอบคำถามในชื่อคลิปตรงๆ ก่อนฉากวนกลับ คำเตือน/ข้อจำกัดรวมทั้งบทไม่เกิน 2 ประโยค
+ความยาวบทใกล้ของเดิม (ขาดได้ไม่เกิน 15% เมื่อตัดประโยคว่าง เกินได้ไม่เกิน 10%) คงกติกาเดิมทุกข้อ: ฉากละ 1 ประโยคไม่เกิน 40 ตัวอักษร อักษรไทยล้วน ฉากสุดท้ายมีคำถามชวนคอมเมนต์และขอค่าอาหารแมว
 ห้ามแต่งข้อเท็จจริงเพิ่ม คงช่อง pose/photo/photo_alt/beat/boards/custom/sources/hook/comment_q/structure ที่ยังใช้ได้
 
 คำวิจารณ์:
@@ -1065,9 +1157,20 @@ def _role(prompt, first, team, web, log, role):
     raise RuntimeError(f"รวมพลัง: ไม่มี AI ทำหน้าที่{role}ได้ | " + " | ".join(errors))
 
 
-def collab_write(prompt, task, log, web, done="-"):
+def critic_failed(crit):
+    """2026-11-01c: บรรณาธิการให้ต่ำกว่า 7 / ไม่ซื่อสัตย์ / คนดูไม่เข้าใจ = ต้องแก้อีกรอบ (เดิมคะแนน 5 + ไม่ซื่อสัตย์ก็ยังผ่านไปทำเสียง)"""
+    m = re.search(r"\d+(?:\.\d+)?", str(crit.get("score") if crit.get("score") is not None else ""))
+    return (float(m.group()) if m else 0) < 7 or crit.get("honest") is False or crit.get("clear") is False
+
+
+def yes_no(v):
+    return {True: "ใช่", False: "ไม่"}.get(v, "ไม่ระบุ")
+
+
+def collab_write(prompt, task, log, web, done="-", seconds=COLLAB_AUTO[0]):
     """รวมพลัง 3 AI (เรื่องยาว): ค้นคว้า (ค้นเว็บ) -> เขียนบท -> วิจารณ์ (hook/ความถูกต้อง/โครงเรื่อง/ชื่อซื่อสัตย์) -> รวมร่างรอบสุดท้าย
-    คืน (plan, ข้อมูลหน้าที่) · มี AI ใช้ได้ไม่ถึง 2 ตัว = เขียนแบบ auto ปกติ"""
+    คืน (plan, ข้อมูลหน้าที่) · มี AI ใช้ได้ไม่ถึง 2 ตัว = เขียนแบบ auto ปกติ
+    seconds = ความยาวคลิป (ใช้กำหนดจำนวนข้อเท็จจริงขั้นต่ำ) · บรรณาธิการไม่ผ่าน = ตรวจซ้ำ/รวมร่างเพิ่มได้อีก 1 รอบ"""
     roles = collab_roles()
     if not roles:
         log("รวมพลัง: ตอนนี้ใช้ AI ได้ไม่ถึง 2 ตัว เขียนแบบอัตโนมัติปกติแทน")
@@ -1075,45 +1178,78 @@ def collab_write(prompt, task, log, web, done="-"):
         return plan, {"mode": "auto-fallback", "write": recap.LAST_AI}
     team, info = roles["team"], {"mode": "collab", "team": roles["team"]}
     log("รวมพลัง: " + " · ".join(f"{k} = {roles[k]}" for k in ("research", "write", "critic", "merge")))
-    facts = None
+    facts, want = None, fact_quota(seconds)
     try:
-        info["research"], facts = _role(RESEARCH_PROMPT.format(today=datetime.now(ZoneInfo("Asia/Bangkok")).date().isoformat(), task=task, done=done),
-                                        roles["research"], team, web, log, "ค้นคว้า")
-        log(f"รวมพลัง: {info['research']} ค้นคว้าแล้ว · เรื่อง: {str(facts.get('topic', ''))[:80]} · ข้อเท็จจริง {len(facts.get('facts') or [])} ข้อ")
+        info["research"], facts = _role(RESEARCH_PROMPT.format(today=datetime.now(ZoneInfo("Asia/Bangkok")).date().isoformat(), task=task, done=done,
+                                                               seconds=seconds, min_facts=want), roles["research"], team, web, log, "ค้นคว้า")
+        log(f"รวมพลัง: {info['research']} ค้นคว้าแล้ว · เรื่อง: {str(facts.get('topic', ''))[:80]} · ข้อเท็จจริง {len(facts.get('facts') or [])} ข้อ (ต้องการ {want} ข้อ)")
     except Exception as e:
         log(f"รวมพลัง: ค้นคว้าไม่สำเร็จ ({str(e)[:120]}) ให้คนเขียนค้นเว็บเอง")
+    need = max(3, math.ceil(seconds / 14))  # ค้นเพิ่ม/เตือน เมื่อไม่พอจริง (fact_quota มีขั้นต่ำ 5 ไว้ในคำสั่งค้นคว้า)
+    if isinstance(facts, dict) and web and len(facts.get("facts") or []) < need:
+        got = len(facts.get("facts") or [])
+        try:
+            _, more = _role(MORE_FACTS_PROMPT.format(topic=str(facts.get("topic") or "")[:120], got=got, seconds=seconds, want=want,
+                                                     facts=json.dumps(facts, ensure_ascii=False)[:6000]), info["research"], team, web, log, "ค้นคว้าเพิ่ม")
+            facts = merge_facts(facts, more if isinstance(more, dict) else {})
+            log(f"รวมพลัง: ค้นคว้าเพิ่มแล้ว · ข้อเท็จจริงรวม {len(facts.get('facts') or [])} ข้อ")
+        except Exception as e:
+            log(f"รวมพลัง: ค้นคว้าเพิ่มไม่สำเร็จ ({str(e)[:120]})")
+    if isinstance(facts, dict):
+        n = len(facts.get("facts") or [])
+        info["facts"], info["facts_wanted"] = n, want
+        if n * 14 < seconds:
+            log(f"คำเตือน: ข้อมูลค้นคว้ามี {n} ข้อ พอเล่าได้ราว {n * 14} วินาที (คลิปยาวราว {seconds} วินาที) บทจะใช้การอธิบายกลไกและตัวอย่างแทนการพูดซ้ำ")
     facts_txt = json.dumps(facts, ensure_ascii=False)[:8000] if facts else ""
     writer = roles["write"] if facts else roles["research"]
     info["write"], draft = _role(prompt + (COLLAB_FACTS.format(facts=facts_txt) if facts else ""), writer, team, web and not facts, log, "เขียนบท")
     draft = clean_plan(draft)
     if facts and not draft.get("sources"):
         draft["sources"] = [f.get("source") for f in facts.get("facts") or [] if isinstance(f, dict) and str(f.get("source", "")).startswith("http")][:6]
-    try:
-        critic = roles["critic"] if roles["critic"] != info["write"] else next((n for n in team if n != info["write"]), roles["critic"])
-        plan_txt = json.dumps({k: draft.get(k) for k in ("title", "hook", "angle", "reveal", "comment_q", "structure", "description", "hashtags", "sources")} |
-                              {"segments": [{"scene": i, **{k: s.get(k) for k in ("lines", "photo")}} for i, s in enumerate(draft["segments"], 1)]}, ensure_ascii=False)
+    critic = roles["critic"] if roles["critic"] != info["write"] else next((n for n in team if n != info["write"]), roles["critic"])
+
+    def critique(plan, key):
+        plan_txt = json.dumps({k: plan.get(k) for k in ("title", "hook", "angle", "reveal", "comment_q", "structure", "description", "hashtags", "sources")} |
+                              {"segments": [{"scene": i, **{k: s.get(k) for k in ("lines", "photo")}} for i, s in enumerate(plan["segments"], 1)]}, ensure_ascii=False)
         info["critic"], crit = _role(CRITIC_PROMPT.format(facts=facts_txt or "(ไม่มี ให้ตรวจจากความรู้และความสมเหตุสมผล)", plan=plan_txt),
                                      critic, [n for n in team if n != info["write"]] or team, False, log, "วิจารณ์")
-        info["critique"] = {k: crit.get(k) for k in ("honest", "score", "problems", "fixes", "title", "hook", "line1", "stiff")}
-        log(f"รวมพลัง: {info['critic']} วิจารณ์ · คะแนน {crit.get('score')} · ปัญหา {len(crit.get('problems') or [])} ข้อ · ซื่อสัตย์: {crit.get('honest')}")
-        merger = info["write"]
-        info["merge"], merged = _role(MERGE_PROMPT.format(critique=json.dumps(info["critique"], ensure_ascii=False), facts=facts_txt or "-",
-                                                          plan=json.dumps(draft, ensure_ascii=False)), merger, team, False, log, "รวมร่าง")
+        crit = crit if isinstance(crit, dict) else {}
+        info[key] = {k: crit.get(k) for k in ("honest", "score", "clear", "filler", "problems", "fixes", "title", "hook", "line1", "stiff")}
+        return info[key]
+
+    orig = recap.script_chars(draft)  # รวมร่าง 2 รอบต้องไม่หดบทรวมเกิน 30% ของร่างแรก
+
+    def merge(plan, crit, round_no):
+        info["merge"], merged = _role(MERGE_PROMPT.format(critique=json.dumps(crit, ensure_ascii=False), facts=facts_txt or "-",
+                                                          plan=json.dumps(plan, ensure_ascii=False)), info["write"], team, False, log, "รวมร่าง")
         merged = clean_plan(merged)
-        got, had = recap.script_chars(merged), recap.script_chars(draft)
-        if len(merged.get("segments") or []) >= 3 and got >= had * 0.7:
+        got, had = recap.script_chars(merged), recap.script_chars(plan)
+        if len(merged.get("segments") or []) >= 3 and got >= orig * 0.7:
             for k in ("sources", "hook", "angle", "reveal", "comment_q", "structure", "description", "hashtags", "topic_pick", "series"):
-                if not merged.get(k) and draft.get(k):
-                    merged[k] = draft[k]
-            log(f"รวมพลัง: {info['merge']} รวมร่างแล้ว ({had} -> {got} ตัวอักษร)")
-            draft = merged
-        else:
-            info["merge_rejected"] = f"{had} -> {got} ตัวอักษร"
-            log(f"รวมพลัง: ร่างสุดท้ายสั้นไป/พัง ({had} -> {got} ตัวอักษร) ใช้บทก่อนวิจารณ์")
+                if not merged.get(k) and plan.get(k):
+                    merged[k] = plan[k]
+            info.pop("merge_rejected", None)
+            log(f"รวมพลัง: {info['merge']} รวมร่าง{'รอบสอง' if round_no == 2 else ''}แล้ว ({had} -> {got} ตัวอักษร)")
+            return merged
+        info["merge_rejected"] = f"รอบ {round_no}: {had} -> {got} ตัวอักษร"
+        log(f"รวมพลัง: ร่างรอบ {round_no} สั้นไป/พัง ({had} -> {got} ตัวอักษร) ใช้บท{'ก่อนวิจารณ์' if round_no == 1 else 'รอบก่อน'}")
+        return plan
+
+    verdict = lambda c: (f"คะแนน {c.get('score')} · ปัญหา {len(c.get('problems') or [])} ข้อ · ซื่อสัตย์: {yes_no(c.get('honest'))}"
+                         f" · เข้าใจง่าย: {yes_no(c.get('clear'))} · ฉากว่าง {len(c.get('filler') or [])} ฉาก")
+    try:
+        crit = critique(draft, "critique")
+        log(f"รวมพลัง: {info['critic']} วิจารณ์ · " + verdict(crit))
+        draft = merge(draft, crit, 1)
+        if critic_failed(crit):  # 2026-11-01c: ไม่ผ่านบรรณาธิการ = ตรวจบทที่รวมร่างแล้วซ้ำ ยังไม่ผ่านแก้อีก 1 รอบ (ไม่วนต่อ)
+            again = critique(draft, "critique_after")
+            log(f"รวมพลัง: ตรวจซ้ำหลังรวมร่าง ({info['critic']}) · " + verdict(again))
+            if critic_failed(again):
+                draft = merge(draft, again, 2)
     except Exception as e:
         log(f"รวมพลัง: ขั้นวิจารณ์/รวมร่างไม่สำเร็จ ({str(e)[:120]}) ใช้บทที่เขียนไว้")
     if facts:
-        draft["research"] = {k: facts.get(k) for k in ("topic", "why", "twist", "numbers", "cautions")}
+        draft["research"] = {k: facts.get(k) for k in ("topic", "why", "answer", "mechanism", "facts", "twist", "numbers", "cautions")}
     return draft, info
 
 
@@ -1322,13 +1458,14 @@ def write_plan(work, task, seconds, ai, log, web, anime_length=None, genre=""):
         roles = None
         if collab:
             recap.AUTO_LEAD = None
-            plan, roles = collab_write(prompt, task, log, web, done=", ".join(history_titles()[-100:]) or "-")
+            plan, roles = collab_write(prompt, task, log, web, done=", ".join(history_titles()[-100:]) or "-", seconds=hi)
             writer = "รวมพลัง:" + ",".join(f"{k}={roles[k]}" for k in ("research", "write", "critic", "merge") if roles.get(k)) if roles.get("mode") == "collab" else str(roles.get("write") or "auto")
         else:
             plan = clean_plan(ask_ai(prompt, ai, web=web, log=log))
             writer = (recap.LAST_AI if ai == "auto" else ai) or ai
             if genre and not anime:  # 2026-11-01b: เรื่องต้องตรงแนวที่สั่ง
                 plan = ensure_genre(plan, genre, prompt, writer, web, log)
+        plan["narrative"] = anime or task.startswith(STORY_TASK.split("{")[0][:30])  # 2026-11-01c: เล่าเรื่อง/สปอย ไม่บังคับฉากสรุป
         plan = fix_hook(plan, ai, log)  # 2026-10-31f: hook เกิน 22 ตัว ย่อทันทีที่ได้บท
         plan = fit_script(plan, mode, lo, hi, ai, log)
         plan, _ = review_plan(plan, ai, log)
@@ -2288,8 +2425,26 @@ if __name__ == "__main__":
                      "structure": {"twist": "7", "question": 99}, "hashtags": ["#a", "#b"], "segments": _segs})
     assert _m["title"] == "แมวตัวนี้ไม่เคยหลับเลยจริงเหรอ!?" and _m["hook"] == "แมวไม่เคยหลับ!?" and _m["comment_q"] == "คุณเคยเห็นไหม?", _m["title"]
     assert _m["reveal"] == {"answer": "10 ปี", "scene": 6}
-    assert _m["structure"] == {"teaser": 2, "twist": 7, "payoff": 9, "loop": 11, "question": 12} and _m["series"] is None
+    assert _m["structure"] == {"teaser": 2, "twist": 7, "payoff": 5, "loop": 11, "question": 12} and _m["series"] is None  # 2026-11-01c: เฉลยเริ่มต้น 45%
     assert clean_meta(dict(_m)) == _m and check_plan(_m) == [], check_plan(_m)
+    # 2026-11-01c: ประโยคเกริ่นว่าง / คำเตือนซ้ำ / ไม่มีสรุป (บทปูนโรมันที่ผู้ใช้ว่างง)
+    _t = clean_plan({**_m, "segments": _segs[:6] + [{**_segs[6], "lines": ["ฟังดีๆ ครับ ประเด็นพลิกอยู่ตรงนี้"]},
+                                                     {**_segs[7], "lines": ["จุดหักมุมมาแล้วครับ อย่าเพิ่งกระพริบตา"]}] + _segs[8:]})
+    assert any("ประโยคเกริ่น" in x for x in check_plan(_t)) and not content_issues(_m)
+    assert not content_issues({"segments": [{"lines": ["เดี๋ยวเฉลยครับ"]}] * 3 + [{"lines": ["แต่เดี๋ยวก่อน มันมีเลือดสีฟ้า"]}]})  # เกริ่นครั้งเดียวยังได้
+    _hd = {"segments": [{"lines": [x]} for x in ("ยังไม่มีใครการันตี", "ห้ามเหมาว่าทุกที่", "ยังไม่ได้ทดสอบจริง")]}
+    assert any("คำเตือน" in x for x in content_issues(_hd)) and not content_issues({"segments": _hd["segments"][:2]})
+    _lg = {"segments": [{"lines": [f"ข้อมูลจริงข้อที่ {i} ของเรื่องนี้ที่ยาวพอสมควร"]} for i in range(20)]}
+    assert est_seconds(_lg) >= SUMMARY_MIN_SECONDS and any("ฉากสรุป" in x for x in content_issues(_lg))
+    assert not content_issues({"segments": _lg["segments"][:8]})  # คลิปสั้นไม่บังคับฉากสรุป
+    assert not content_issues({**_lg, "narrative": True})  # เล่าเรื่อง/สปอยไม่บังคับฉากสรุป
+    _lg["segments"][-1] = {"lines": ["สรุปแล้วคุณว่าไง?", "กดติดตามเป็นค่าอาหารแมวด้วย"]}
+    assert any("ฉากสรุป" in x for x in content_issues(_lg))  # คำถามปิดท้ายไม่นับเป็นฉากสรุป
+    _lg["segments"][-3] = {"lines": ["ง่ายๆคือปูนโรมันอุดรอยร้าวเล็กๆ ได้เอง"]}
+    assert not content_issues(_lg)
+    assert not is_teaser("หักมุมคือมันไม่ได้แข็งเพราะน้ำ") and not is_teaser("แต่เดี๋ยวก่อน แมวหลับวันละ 16 ชั่วโมง")  # มีข้อมูลในประโยค
+    assert is_teaser("ฟังดีๆ ครับ ประเด็นพลิกอยู่ตรงก้อนนี้") and is_teaser("แต่ช้าก่อนครับ") and is_teaser("จุดหักมุมมาแล้วครับ อย่าเพิ่งกระพริบตา")
+    assert not content_issues({"narrative": True, "segments": [{"lines": ["ก"]}] * 3 + [{"lines": ["ผีบอกว่าเดี๋ยวก่อน"]}, {"lines": ["แต่แล้วเรื่องก็หักมุม"]}]})
     _m2 = clean_plan({**_m, "title": "สั้น", "segments": [{**_segs[0], "lines": ["สวัสดีครับทุกคน"], "photo": ""}] + _segs[1:]})
     _iss = check_plan(_m2)
     assert any("25-45" in x for x in _iss) and any("ทักทาย" in x for x in _iss) and any("ฉาก 1" in x for x in _iss)
@@ -2390,13 +2545,18 @@ if __name__ == "__main__":
     assert length_target(None, collab=True) == ("auto", 90, 150) and length_target(170, collab=True) == ("explicit", 170, 170)
     assert "รวมพลัง" in length_rule("auto", 90, 150) and "45-55" in length_rule("auto", 45, 75)
     _real = (ask_ai, recap.ai_ready, recap._rotation)
-    _calls = []
+    _calls, _scores = [], [6]  # 2026-11-01c: วิจารณ์รอบแรกได้ 6 (ไม่ผ่าน) รอบต่อไป 8
     def _fake(prompt, ai="auto", web=False, log=print, images=()):
         _calls.append((ai, web, prompt[:30]))
         if prompt.startswith("รวมพลัง AI ขั้นที่ 1"):
+            assert "13 ข้อ" in prompt or "7 ข้อ" in prompt, prompt[:400]  # จำนวนข้อเท็จจริงขั้นต่ำตามความยาว
             return {"topic": "ปลาหมึก", "facts": [{"fact": "หัวใจ 3 ดวง", "source": "https://example.org/o"}], "numbers": ["3 ดวง"]}
+        if prompt.startswith("ข้อมูลค้นคว้าเรื่อง"):
+            return {"facts": [{"fact": "หัวใจ 3 ดวง", "source": "https://example.org/o"}, {"fact": "เลือดสีฟ้า", "source": "https://example.org/b"}],
+                    "mechanism": ["หัวใจ 2 ดวงสูบผ่านเหงือก", "ดวงที่ 3 สูบไปทั้งตัว"]}
         if prompt.startswith("รวมพลัง AI ขั้นที่ 3"):
-            return {"honest": True, "score": 6, "problems": ["hook อ่อน"], "fixes": ["ฉาก 1 เปิดด้วยตัวเลข"], "hook": "หัวใจ 3 ดวง"}
+            score = _scores.pop(0) if _scores else 8
+            return {"honest": True, "score": score, "clear": True, "filler": [], "problems": ["hook อ่อน"], "fixes": ["ฉาก 1 เปิดด้วยตัวเลข"], "hook": "หัวใจ 3 ดวง"}
         n = 6 if prompt.startswith("รวมพลัง AI ขั้นสุดท้าย") else 5
         return {"title": "ปลาหมึกมีหัวใจ 3 ดวง จริงหรือ", "segments": [{"lines": ["ประโยคยาวพอสมควรเลยนะ"], "pose": "base", "photo": "octopus"} for _ in range(n)]}
     globals()["ask_ai"] = _fake
@@ -2405,14 +2565,31 @@ if __name__ == "__main__":
     _r = collab_roles()
     assert (_r["research"], _r["write"], _r["critic"], _r["merge"]) == ("codex", "grok", "claude", "grok")
     _plan, _info = collab_write("PROMPT", "task", lambda m: None, True)
-    assert [c[0] for c in _calls] == ["codex", "grok", "claude", "grok"] and [c[1] for c in _calls] == [True, False, False, False]
-    assert len(_plan["segments"]) == 6 and _plan["sources"] == ["https://example.org/o"] and _info["critique"]["score"] == 6
+    # ค้นคว้า -> ค้นเพิ่ม (ได้ 1 ข้อ ต่ำกว่า 7) -> เขียน -> วิจารณ์ (6 ไม่ผ่าน) -> รวมร่าง -> ตรวจซ้ำ (8 ผ่าน จบ)
+    assert [c[0] for c in _calls] == ["codex", "codex", "grok", "claude", "grok", "claude"], _calls
+    assert [c[1] for c in _calls] == [True, True, False, False, False, False]
+    assert len(_plan["segments"]) == 6 and _plan["sources"] == ["https://example.org/o", "https://example.org/b"] and _info["critique"]["score"] == 6 and _info["critique_after"]["score"] == 8
+    assert [f["fact"] for f in _plan["research"]["facts"]] == ["หัวใจ 3 ดวง", "เลือดสีฟ้า"] and _plan["research"]["mechanism"] and _info["facts"] == 2 and _info["facts_wanted"] == 7
     recap.ai_ready = lambda n: n != "grok"  # มี 2 ตัวก็ทำได้ (คนค้นคว้าเป็นคนวิจารณ์)
     _calls.clear()
+    _scores[:] = [5, 5]  # ไม่ผ่านทั้ง 2 รอบ = รวมร่างเพิ่มอีก 1 รอบแล้วหยุด (ไม่วนไม่จบ)
     _r = collab_roles()
     assert (_r["research"], _r["write"], _r["critic"], _r["merge"]) == ("codex", "claude", "codex", "claude")
-    _plan, _info = collab_write("PROMPT", "task", lambda m: None, True)
-    assert [c[0] for c in _calls] == ["codex", "claude", "codex", "claude"]
+    _plan, _info = collab_write("PROMPT", "task", lambda m: None, True, seconds=170)
+    assert [c[0] for c in _calls] == ["codex", "codex", "claude", "codex", "claude", "codex", "claude"], _calls
+    assert fact_quota(170) == 13 and fact_quota(0) == 5 and fact_quota(90) == 7
+    assert critic_failed({"score": 5, "honest": True}) and critic_failed({"score": 8, "honest": False}) and critic_failed({"score": 9, "clear": False})
+    assert not critic_failed({"score": 8, "honest": True, "clear": True}) and critic_failed({})
+    assert not critic_failed({"score": "7.5"}) and not critic_failed({"score": "8/10"}) and critic_failed({"score": "6.5"})
+    assert [f["fact"] for f in merge_facts({"facts": None}, {"facts": [{"fact": "ค"}]})["facts"]] == ["ค"] and merge_facts({"facts": "x"}, {"facts": None})["facts"] == []
+    assert yes_no(True) == "ใช่" and yes_no(None) == "ไม่ระบุ"
+    assert not (_issue_kinds([SUMMARY_ISSUE]) - _issue_kinds([SUMMARY_ISSUE]))  # enforce_length ตัดชนิดนี้ออกจาก "ทำกฎพัง"
+    _mf = merge_facts({"facts": [{"fact": "ก ข"}], "answer": "เดิม"}, {"facts": [{"fact": "กข"}, {"fact": "ค"}, "x"], "answer": "ใหม่", "mechanism": ["1"]})
+    assert [f["fact"] for f in _mf["facts"]] == ["ก ข", "ค"] and _mf["answer"] == "เดิม" and _mf["mechanism"] == ["1"]
+    for _p in (RESEARCH_PROMPT.format(today="x", task="x", done="x", seconds=170, min_facts=13),
+               MORE_FACTS_PROMPT.format(topic="x", got=1, seconds=170, want=13, facts="{}"),
+               CRITIC_PROMPT.format(facts="x", plan="x"), MERGE_PROMPT.format(critique="x", facts="x", plan="x")):
+        assert '"facts"' in _p or "filler" in _p
     recap.ai_ready = lambda n: n == "claude"  # ตัวเดียว = auto ปกติ
     assert collab_roles() is None and collab_write("PROMPT", "t", lambda m: None, True)[1]["mode"] == "auto-fallback"
     def _flaky(prompt, ai="auto", web=False, log=print, images=()):  # ตัวที่ได้หน้าที่พัง = ตัวอื่นทำแทน

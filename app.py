@@ -30,6 +30,7 @@ from threading import Lock, Thread
 from urllib.parse import quote
 
 import gradio as gr
+import psutil
 import clip_library
 import buffer_publisher
 import youtube_publisher
@@ -78,6 +79,19 @@ button.lg { min-height: 52px; font-size: 17px; font-weight: 600; }
 .post-summary p { margin: 6px 0 0; font-size: 14px; }
 .post-summary.error { border-color: #f87171; background: #ef444412; }
 #posting-status:empty { display: none; }
+.procs { margin-top: 12px; padding: 14px 16px; border: 1px solid var(--border-color-primary); border-radius: 14px; background: var(--background-fill-secondary); }
+.procs b { font-size: 15px; }
+.procs p { margin: 6px 0 0; font-size: 14px; color: var(--body-text-color-subdued); }
+.procs ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; }
+.procs li { display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
+.procs li > div { min-width: 0; display: grid; gap: 2px; font-size: 14px; }
+.procs small { font-size: 13px; color: var(--body-text-color-subdued); font-variant-numeric: tabular-nums; }
+.procs code { font-size: 12px; overflow-wrap: anywhere; opacity: .8; }
+.procs .dot { flex: 0 0 10px; height: 10px; margin-top: 5px; border-radius: 50%; background: #10b981; animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .25; } }
+.clock { gap: 8px !important; flex-wrap: nowrap !important; }
+.clock > * { flex: 1 1 0 !important; min-width: 0 !important; }
+.clock input { font-size: 20px !important; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
 .live-console textarea { font-family: Consolas, "IBM Plex Sans Thai", monospace !important; font-size: 13px !important; line-height: 1.65 !important; background: #0b1220 !important; color: #d1fae5 !important; }
 @media (max-width: 800px) { .clip-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 480px) { .clip-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -96,6 +110,51 @@ def clean_log(message, secrets=()):
             text = text.replace(secret, '[ซ่อนคีย์]')
     return re.sub(r'(?i)(bearer\s+|(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client_secret)[\s"\x27:=]+)[^\s,}\"]+',
                   r'\1[ซ่อนคีย์]', text)
+
+
+TOOL_NAMES = [('grok', 'Grok · AI เขียนบท/ค้นคว้า'), ('claude', 'Claude · AI เขียนบท/ตรวจบท'), ('codex', 'Codex · AI ค้นเว็บ/เขียนบท'),
+              ('ffmpeg', 'ffmpeg · ตัดต่อและรวมไฟล์วิดีโอ'), ('ffprobe', 'ffprobe · อ่านความยาววิดีโอ'), ('chrome', 'Chrome · วาดเฟรมน้องหมอ'),
+              ('node', 'Node · สั่งวาดเฟรมน้องหมอ'), ('yt-dlp', 'yt-dlp · โหลดคลิปจาก YouTube'), ('rclone', 'rclone · อัปขึ้น Google Drive'),
+              ('curl', 'curl · ดาวน์โหลดไฟล์')]
+
+
+def running_commands(secrets=()):
+    """คำสั่งภายนอกที่โปรแกรมเปิดอยู่ตอนนี้ (2026-11-01 ผู้ใช้อยากเห็นว่างานยังเดินอยู่) รวมโปรเซสลูกชื่อเดียวกันเป็นแถวเดียว
+    เวลา CPU ที่เพิ่มขึ้นเรื่อยๆ = คำสั่งยังทำงานจริง ไม่ได้ค้าง"""
+    groups = {}
+    try:
+        children = psutil.Process().children(recursive=True)
+    except psutil.Error:
+        return []
+    now = time.time()
+    for child in children:
+        try:
+            with child.oneshot():
+                name, command, started = child.name(), child.cmdline(), child.create_time()
+                cpu = child.cpu_times()
+        except psutil.Error:
+            continue
+        label = next((text for key, text in TOOL_NAMES if key in name.lower()), name)
+        group = groups.setdefault(label, {'label': label, 'count': 0, 'seconds': 0, 'cpu': 0.0, 'command': ''})
+        group['count'] += 1
+        group['cpu'] += cpu.user + cpu.system
+        if now - started >= group['seconds']:  # ตัวที่เปิดนานสุด = คำสั่งหลักของกลุ่ม
+            group['seconds'] = now - started
+            shown = ' '.join([Path(command[0]).name, *command[1:]]) if command else name
+            group['command'] = clean_log(shown if len(shown) <= 160 else shown[:157] + '…', secrets)
+    return sorted(groups.values(), key=lambda g: -g['seconds'])
+
+
+def commands_html(commands):
+    if not commands:
+        return ('<div class="procs"><b>คำสั่งที่กำลังรันอยู่</b><p>ตอนนี้ไม่มีคำสั่งภายนอก · '
+                'โปรแกรมกำลังคิดเอง หรือรอเว็บตอบ (เช่น ElevenLabs ทำเสียง, Wikimedia หารูป)</p></div>')
+    rows = ''.join(
+        f'<li><span class="dot"></span><div><strong>{html.escape(c["label"])}</strong>'
+        + (f' ×{c["count"]}' if c['count'] > 1 else '') +
+        f'<small>ทำงานมา {int(c["seconds"]) // 60}:{int(c["seconds"]) % 60:02d} · ใช้ CPU ไป {c["cpu"]:.1f} วินาที</small>'
+        f'<code>{html.escape(c["command"])}</code></div></li>' for c in commands)
+    return f'<div class="procs"><b>คำสั่งที่กำลังรันอยู่</b><ul>{rows}</ul></div>'
 
 
 def status_cards(jobs):
@@ -166,7 +225,7 @@ def _run(fn, src, seconds, voice, ai, with_logs=False, **kwargs):
         silence = int(time.monotonic() - last_event)
         heartbeat = (f'<p class="hint">{"จบการทำงาน" if finished else "กำลังทำงาน"} · ใช้เวลา {elapsed // 60} นาที {elapsed % 60} วินาที'
                      + (f' · ยังรอผลตอบกลับ ({silence} วินาที)' if silence >= 5 and not finished else '') + '</p>')
-        value = prefix + status_cards(jobs) + heartbeat
+        value = prefix + status_cards(jobs) + heartbeat + ('' if finished else commands_html(running_commands(secrets)))
         return (value, '\n'.join(logs)) if with_logs else value
 
     posting = fn is publish_pending
@@ -198,7 +257,9 @@ def _run(fn, src, seconds, voice, ai, with_logs=False, **kwargs):
             kind, data = events.get(timeout=1)
         except Empty:
             if time.monotonic() - last_heartbeat >= 15:
-                append_log(f'ยังทำงานอยู่ · รอผลจากขั้นตอนล่าสุดมา {int(time.monotonic() - last_event)} วินาที')
+                names = ', '.join(c['label'].split(' · ')[0] for c in running_commands(secrets))
+                append_log(f'ยังทำงานอยู่ · รอผลจากขั้นตอนล่าสุดมา {int(time.monotonic() - last_event)} วินาที'
+                           + (f' · กำลังรัน: {names}' if names else ''))
                 last_heartbeat = time.monotonic()
             yield frame()
             continue
@@ -237,27 +298,27 @@ def _run(fn, src, seconds, voice, ai, with_logs=False, **kwargs):
 def go(url, seconds, voice, ai):
     if not url.strip():
         raise gr.Error("วางลิงก์ YouTube ก่อนครับ")
-    yield from _run(make_doctor_anime, url.strip(), seconds, voice, ai)
+    yield from _run(make_doctor_anime, url.strip(), seconds, voice, ai, with_logs=True)
 
 
 def go_story(text, file, seconds, voice, ai):
-    yield from _run(make_doctor_story, load_text(file) if file else text, seconds, voice, ai)
+    yield from _run(make_doctor_story, load_text(file) if file else text, seconds, voice, ai, with_logs=True)
 
 
 def go_anime(count, seconds, voice, ai):
-    yield from _run(make_anime, int(count), seconds, voice, ai, maker=make_doctor_anime)
+    yield from _run(make_anime, int(count), seconds, voice, ai, with_logs=True, maker=make_doctor_anime)
 
 
 def go_auto(count, genre, seconds, voice, ai, auto_post=True):
-    yield from _run(make_doctor_auto, int(count), seconds, voice, ai, genre=genre, auto_post=bool(auto_post))
+    yield from _run(make_doctor_auto, int(count), seconds, voice, ai, with_logs=True, genre=genre, auto_post=bool(auto_post))
 
 
 def go_doctor(topic, seconds, voice, ai):
-    yield from _run(make_doctor, topic, seconds, voice, ai)
+    yield from _run(make_doctor, topic, seconds, voice, ai, with_logs=True)
 
 
 def go_meme(count, seconds, voice, ai):
-    yield from _run(make_memes, int(count), seconds, voice, ai)
+    yield from _run(make_memes, int(count), seconds, voice, ai, with_logs=True)
 
 
 POST_MODES = {"ปล่อยทั้งหมดเลยทันที": "instant", "กำหนดช่วงห่างเอง (นาที)": "now", "วันละคลิป 19:00 น.": "daily",
@@ -361,12 +422,34 @@ def save_buffer_channels(youtube, tiktok, facebook):
         return str(e)
 
 
+def total_seconds(hours, minutes, seconds):
+    """ตัวเลือกเวลา ชั่วโมง : นาที : วินาที (2026-11-01 แทนช่องพิมพ์วินาที) -> วินาทีรวม · 00:00:00 = อัตโนมัติ (0)
+    ชั่วโมงพิมพ์เองเกินรายการได้ (ไม่มีเพดาน) ค่าที่อ่านไม่ออกถือเป็น 0"""
+    total = 0
+    for value, unit in ((hours, 3600), (minutes, 60), (seconds, 1)):
+        try:
+            total += max(0, int(float(value))) * unit
+        except (TypeError, ValueError):
+            pass
+    return total
+
+
+def timed(handler, at):
+    """ส่งเวลาสามช่องให้งานสร้างคลิปเป็นวินาทีรวมช่องเดียว (at = ตำแหน่งช่องชั่วโมงใน inputs)"""
+    def run(*args):
+        yield from handler(*args[:at], total_seconds(*args[at:at + 3]), *args[at + 3:])
+    return run
+
+
 def duration_hint(value):
     if value in (None, '') or not float(value) > 0:
-        return '**อัตโนมัติ 45–75 วินาที** (AI เลือกตามเนื้อเรื่อง) · อยากได้คลิปยาวระบุตัวเลขเอง เช่น 170 = 2 นาที 50 วินาที'
+        return '**อัตโนมัติ 45–75 วินาที** (AI เลือกตามเนื้อเรื่อง) · อยากได้ยาวแค่ไหนระบุเวลาเองได้ที่ ชั่วโมง : นาที : วินาที'
+    short = float(value) < 15
     value = max(15, int(float(value)))
-    minutes, seconds = divmod(value, 60)
-    return f'**ความยาวประมาณ {minutes:,} นาที {seconds} วินาที**'
+    hours, rest = divmod(value, 3600)
+    minutes, seconds = divmod(rest, 60)
+    text = f'{hours:,} ชั่วโมง {minutes} นาที {seconds} วินาที' if hours else f'{minutes:,} นาที {seconds} วินาที'
+    return f'**ความยาวประมาณ {text}**' + (' · สั้นสุดได้ 15 วินาที จึงปัดขึ้นให้' if short else '')
 
 
 with gr.Blocks(title="สตูดิโอคลิป · น้องหมอ") as ui:
@@ -411,18 +494,30 @@ with gr.Blocks(title="สตูดิโอคลิป · น้องหมอ
                             anime_btn = gr.Button("ให้ AI หาอนิเมะและสร้างคลิป", variant="secondary", size="lg")
                             gr.HTML('<p class="hint">น้องหมอเล่าสปอย ภาพนิ่งจากอนิเมะจริงแปะบนกระดาษ · ใช้ภาพอนิเมะของคนอื่น เสี่ยงโดนแจ้งลิขสิทธิ์</p>')
                     with gr.Accordion("ตั้งค่าเพิ่มเติม (ค่าเริ่มต้นใช้ได้เลย)", open=False):
-                        seconds = gr.Number(value=None, minimum=15, precision=0, step=5, label="ความยาวคลิป (วินาที) · เว้นว่าง = อัตโนมัติ 45–75 วิ",
-                                            placeholder="อัตโนมัติ 45–75 วิ",
-                                            info="เว้นว่าง = AI เลือก 45–75 วินาทีตามเรื่อง · ใส่ตัวเลขเอง (ตั้งแต่ 15) = ยาวตามนั้นจริง ไม่มีเพดาน เช่น 170 = 2 นาที 50 วินาที · คลิปยาวใช้เวลาสร้างและเครดิตเสียงมากขึ้น")
+                        gr.HTML('<p class="hint"><b>ความยาวคลิป</b> · 00 : 00 : 00 = AI เลือก 45–75 วินาทีตามเรื่อง · '
+                                'ตั้งเองได้ตั้งแต่ 15 วินาที ไม่มีเพดาน (ชั่วโมงพิมพ์เลขเองได้) · คลิปยาวใช้เวลาสร้างและเครดิตเสียงมากขึ้น</p>')
+                        with gr.Row(elem_classes="clock"):
+                            clip_hours = gr.Dropdown([(f'{n:02d}', n) for n in range(13)], value=0, label="ชั่วโมง",
+                                                     allow_custom_value=True, min_width=80)
+                            clip_minutes = gr.Dropdown([(f'{n:02d}', n) for n in range(60)], value=0, label="นาที", min_width=80)
+                            clip_secs = gr.Dropdown([(f'{n:02d}', n) for n in range(60)], value=0, label="วินาที", min_width=80)
+                        duration = [clip_hours, clip_minutes, clip_secs]
+                        with gr.Row():
+                            auto_length = gr.Button("ให้ AI เลือกความยาว (00 : 00 : 00)", size="sm")
                         minutes_hint = gr.Markdown(duration_hint(None))
-                        seconds.change(duration_hint, seconds, minutes_hint, queue=False, show_progress='hidden')
+                        for picker in duration:
+                            picker.change(lambda *v: duration_hint(total_seconds(*v)), duration, minutes_hint, queue=False, show_progress='hidden')
+                        auto_length.click(lambda: (0, 0, 0), None, duration, queue=False, show_progress='hidden')
                         voice = gr.Radio(list(VOICES), value=list(VOICES)[0], label="เสียงพากย์", visible=False,  # ทุกโหมดใช้เสียงน้องหมอแล้ว
                                          info="อัตโนมัติ = เลือกชายหรือหญิงให้เข้ากับเรื่อง · ทำในเครื่อง ฟรี · OmniVoice ห้ามใช้กับช่องที่หารายได้ (Higgs ใช้ได้ถ้าใส่เครดิต)")
                         ai = gr.Radio(list(AIS), value=list(AIS)[0], label="AI เขียนบท",
-                                      info="อัตโนมัติ = สลับ Claude / Codex / Grok ทีละคลิป ตัวไหนโทเคนหมดหรือยังไม่ล็อกอินข้ามให้เอง · รวมพลัง = ตัวหนึ่งค้นคว้า ตัวหนึ่งเขียน ตัวหนึ่งวิจารณ์ แล้วรวมร่าง (น้องหมอ เว้นความยาวว่าง = 90–150 วิ)")
+                                      info="อัตโนมัติ = สลับ Claude / Codex / Grok ทีละคลิป ตัวไหนโทเคนหมดหรือยังไม่ล็อกอินข้ามให้เอง · รวมพลัง = ตัวหนึ่งค้นคว้า ตัวหนึ่งเขียน ตัวหนึ่งวิจารณ์ แล้วรวมร่าง (น้องหมอ ความยาว 00 : 00 : 00 = 90–150 วิ)")
                 with gr.Column(scale=2, elem_classes="card"):
                     gr.HTML('<h2 style="margin:0;font-size:20px">ความคืบหน้า</h2>')
                     status = gr.HTML(status_cards({}))
+                    with gr.Accordion('ดูรายละเอียดการทำงาน · บันทึกสด', open=True):
+                        create_console = gr.Textbox(label='บันทึกการสร้างคลิป (อัปเดตทุกวินาที · เก็บไว้ใน logs/ ด้วย)', lines=10, max_lines=16,
+                                                    interactive=False, autoscroll=True, buttons=['copy'], elem_classes='live-console')
                     folder = gr.Button("เปิดโฟลเดอร์คลิปที่เสร็จแล้ว", variant="secondary")
         with gr.Tab("คลังคลิป", id="library"):
             with gr.Column(elem_classes="card"):
@@ -509,14 +604,14 @@ with gr.Blocks(title="สตูดิโอคลิป · น้องหมอ
                         [post_status, selected_post_btn, post_btn, post_console], concurrency_id="clips", show_progress="hidden"
                     ).then(publish_hint, [post_destinations, youtube_kind], post_hint)
     for create_button, handler, inputs in [
-        (btn, go, [url, seconds, voice, ai]),
-        (story_btn, go_story, [story_text, story_file, seconds, voice, ai]),
-        (anime_btn, go_anime, [anime_count, seconds, voice, ai]),
-        (auto_btn, go_auto, [count, genre, seconds, voice, ai, auto_post]),
-        (doctor_btn, go_doctor, [doctor_topic, seconds, voice, ai]),
-        (meme_btn, go_meme, [meme_count, seconds, voice, ai]),
+        (btn, go, [url, *duration, voice, ai]),
+        (story_btn, go_story, [story_text, story_file, *duration, voice, ai]),
+        (anime_btn, go_anime, [anime_count, *duration, voice, ai]),
+        (auto_btn, go_auto, [count, genre, *duration, voice, ai, auto_post]),
+        (doctor_btn, go_doctor, [doctor_topic, *duration, voice, ai]),
+        (meme_btn, go_meme, [meme_count, *duration, voice, ai]),
     ]:
-        create_button.click(handler, inputs, status, concurrency_id='clips', show_progress='hidden').then(
+        create_button.click(timed(handler, inputs.index(clip_hours)), inputs, [status, create_console], concurrency_id='clips', show_progress='hidden').then(
             clip_library.catalog, None, library_data, queue=False, show_progress='hidden')
     ui.load(publish_hint, None, post_hint)  # นับคลิปรอโพสต์ใหม่ทุกครั้งที่เปิดหน้า (ทำคลิปเสร็จแล้วรีเฟรชก็เห็น)
     folder.click(lambda: subprocess.run(["open", str(FINAL)]) if MAC else os.startfile(FINAL))

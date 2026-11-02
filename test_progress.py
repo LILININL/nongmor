@@ -7,6 +7,8 @@ from unittest.mock import patch
 import app
 import recap
 
+app.RUN_LOG_DIR = Path(tempfile.mkdtemp(prefix='alumilite-test-logs-'))  # 2026-11-01: เทสต์ห้ามเขียนบันทึกลง logs/ จริงของผู้ใช้
+
 
 class ProgressTests(unittest.TestCase):
     def test_reloading_a_running_job_cannot_start_overlapping_workers(self):

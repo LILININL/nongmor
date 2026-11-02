@@ -181,8 +181,27 @@ class DoctorVisualTests(unittest.TestCase):
         self.assertEqual([components[t['id']]['props']['label'] for t in children], ['สร้างคลิป', 'คลังคลิป'])
 
     def test_duration_has_no_upper_bound_and_long_plans_are_accepted(self):
-        self.assertIsNone(app.seconds.maximum)
-        self.assertEqual(app.seconds.preprocess(7200), 7200)
+        self.assertTrue(app.clip_hours.allow_custom_value, 'ชั่วโมงพิมพ์เกินรายการได้ = ไม่มีเพดาน')
+        self.assertEqual(app.total_seconds(2, 0, 0), 7200)
+        self.assertEqual(app.total_seconds('25', 0, 0), 90000)
+
+    def test_clock_picker_sends_total_seconds_and_short_values_round_up_without_error(self):
+        # 2026-11-01: ผู้ใช้ใส่ 1 ในช่องวินาทีเดิมแล้วเจอ error อังกฤษ "Value 1 is less than minimum value 15"
+        self.assertEqual(app.total_seconds(1, 2, 3), 3723)
+        self.assertEqual(app.total_seconds(0, 0, 0), 0)
+        self.assertEqual(app.total_seconds(None, '', 'x'), 0)
+        self.assertEqual(app.clip_seconds(app.make_doctor, app.total_seconds(0, 0, 1)), 15)
+        self.assertEqual(app.clip_seconds(app.make_doctor, 0), 0, '00:00:00 = อัตโนมัติ')
+        self.assertIn('ปัดขึ้น', app.duration_hint(1))
+        self.assertEqual(app.duration_hint(3723), '**ความยาวประมาณ 1 ชั่วโมง 2 นาที 3 วินาที**')
+        for picker in (app.clip_hours, app.clip_minutes, app.clip_secs):
+            self.assertEqual(picker.preprocess(1), 1, 'ค่าเลขน้อยต้องไม่ถูกหน้าเว็บปฏิเสธ')
+        got = []
+        run = app.timed(lambda topic, seconds, voice, ai: iter([got.append((topic, seconds, voice, ai))]), 1)
+        list(run('หัวข้อ', 0, 1, 30, 'เสียง', 'ai'))
+        self.assertEqual(got, [('หัวข้อ', 90, 'เสียง', 'ai')])
+
+    def test_long_plans_are_accepted(self):
         plan = {'title': 'เรื่องยาว', 'segments': [{'lines': ['บทพูด'], 'pose': 'base'} for _ in range(300)]}
         self.assertIs(nongmor.clean_plan(plan), plan)
 
@@ -317,6 +336,24 @@ class DoctorVisualTests(unittest.TestCase):
         self.assertEqual(nongmor.spoken_question(segs), 'ถ้าเป็นคุณจะเลือกแบบไหนครับ')
         segs[1]['lines'] = ['เรื่องนี้จบแล้วครับ']
         self.assertEqual(nongmor.spoken_question(segs), '')
+
+    def test_running_commands_show_live_child_processes_without_secrets(self):
+        # 2026-11-01: ผู้ใช้อยากเห็นว่างานยังเดินอยู่ = แสดงคำสั่งที่โปรแกรมเปิดอยู่ + เวลา + CPU บนการ์ดความคืบหน้า
+        import subprocess, sys
+        child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)', 'token=abc123secret'])
+        try:
+            commands = app.running_commands(['abc123secret'])
+            mine = [c for c in commands if 'time.sleep(30)' in c['command']]
+            self.assertEqual(len(mine), 1)
+            self.assertNotIn('abc123secret', mine[0]['command'])
+            page = app.commands_html(commands)
+            self.assertIn('คำสั่งที่กำลังรันอยู่', page)
+            self.assertIn('ใช้ CPU ไป', page)
+        finally:
+            child.kill()
+            child.wait()
+        self.assertIn('ไม่มีคำสั่งภายนอก', app.commands_html([]))
+        self.assertEqual(app.TOOL_NAMES[0][0], 'grok')
 
 
 if __name__ == '__main__':

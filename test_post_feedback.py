@@ -1,7 +1,11 @@
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 import app
+
+app.RUN_LOG_DIR = Path(tempfile.mkdtemp(prefix='alumilite-test-logs-'))  # 2026-11-01: เทสต์ห้ามเขียนบันทึกลง logs/ จริงของผู้ใช้
 
 
 class PostFeedbackTests(unittest.TestCase):

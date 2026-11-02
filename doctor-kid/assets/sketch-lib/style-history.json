@@ -1,0 +1,136 @@
+{
+  "clips": [
+    {
+      "key": "nongmor-a31eb9c4ee",
+      "title": "ปูนโรมันร้าวเหมือนแผลถลอก หายเองได้ไหม?",
+      "open": "whatif",
+      "hook_look": "slide",
+      "music": "c-am-f-g",
+      "bpm": 100,
+      "voice": "steady",
+      "pattern": 3,
+      "cutoff": 2200
+    },
+    {
+      "key": "nongmor-cb2c0b0a6f",
+      "title": "เมืองนี้ปาลูกไฟใส่กันกลางถนน คนปารอดได้ยังไง?",
+      "open": "you",
+      "hook_look": "punch",
+      "music": "am-f-c-g",
+      "bpm": 84,
+      "voice": "lively",
+      "pattern": 1,
+      "cutoff": 2800
+    },
+    {
+      "key": "nongmor-b857a46228",
+      "title": "ยาทาตาพันปีจากอังกฤษ ฆ่าเชื้อดื้อยาได้ไหม?",
+      "open": "myth",
+      "hook_look": "stamp",
+      "music": "f-g-em-am",
+      "bpm": 88,
+      "voice": "bright",
+      "pattern": 1,
+      "cutoff": 2200
+    },
+    {
+      "key": "nongmor-91e11ae716",
+      "title": "รักบี้ใต้น้ำแย่งบอลที่ก้นสระ ทำแต้มยังไง?",
+      "open": "fact",
+      "hook_look": "slide",
+      "music": "c-g-am-f",
+      "bpm": 92,
+      "voice": "calm",
+      "pattern": 2,
+      "cutoff": 3400
+    },
+    {
+      "key": "nongmor-26bf1b106b",
+      "title": "มากกว่าร้อยคนหายจากเกาะ แล้วพวกเขาไปไหน?",
+      "open": "whatif",
+      "hook_look": "punch",
+      "music": "d-bm-g-a",
+      "bpm": 96,
+      "voice": "steady",
+      "pattern": 0,
+      "cutoff": 2200
+    },
+    {
+      "key": "nongmor-e432f719f5",
+      "title": "อิหร่านโบราณทำน้ำแข็งกลางทะเลทรายได้ยังไง?",
+      "open": "you",
+      "hook_look": "stamp",
+      "music": "c-am-f-g",
+      "bpm": 84,
+      "voice": "lively",
+      "pattern": 2,
+      "cutoff": 3400
+    },
+    {
+      "key": "nongmor-3d27f12f98",
+      "title": "เตาเชอร์โนบิลกดปุ่มดับ ทำไมกลับพุ่งขึ้น?",
+      "open": "paradox",
+      "hook_look": "slide",
+      "music": "f-g-em-am",
+      "bpm": 88,
+      "voice": "bright",
+      "pattern": 3,
+      "cutoff": 2800
+    },
+    {
+      "key": "nongmor-e62f596cab",
+      "title": "ราขึ้นจานโดยบังเอิญ กลายเป็นยาช่วยโลกได้ไง?",
+      "open": "myth",
+      "hook_look": "punch",
+      "music": "am-f-c-g",
+      "bpm": 100,
+      "voice": "calm",
+      "pattern": 3,
+      "cutoff": 2200
+    },
+    {
+      "key": "nongmor-aac0c07317",
+      "title": "มารี คูรีค้นธาตุใหม่ แต่งานคร่าชีวิตเธอ ทำไม?",
+      "open": "fact",
+      "hook_look": "stamp",
+      "music": "d-bm-g-a",
+      "bpm": 96,
+      "voice": "steady",
+      "pattern": 1,
+      "cutoff": 3400
+    },
+    {
+      "key": "nongmor-3c22808df6",
+      "title": "น้ำตกในแอนตาร์กติกาไหลเป็นสีแดงเลือด ทำไม?",
+      "open": "whatif",
+      "hook_look": "slide",
+      "music": "c-g-am-f",
+      "bpm": 84,
+      "voice": "lively",
+      "pattern": 3,
+      "cutoff": 3400
+    },
+    {
+      "key": "nongmor-2d59674824",
+      "title": "ไฟใต้เมืองนี้ไหม้มา 60 กว่าปี ทำไมดับไม่ได้?",
+      "open": "you",
+      "hook_look": "slide",
+      "music": "c-am-f-g",
+      "bpm": 92,
+      "voice": "lively",
+      "pattern": 3,
+      "cutoff": 2200
+    },
+    {
+      "key": "nongmor-7ffc122dab",
+      "title": "แมวสามสีเกือบทุกตัวเป็นตัวเมีย ทำไม?",
+      "open": "you",
+      "hook_look": "slide",
+      "music": "c-g-am-f",
+      "bpm": 84,
+      "voice": "lively",
+      "pattern": 2,
+      "cutoff": 3400
+    }
+  ]
+}

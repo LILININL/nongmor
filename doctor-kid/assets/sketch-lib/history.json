@@ -1,1 +1,349 @@
-{"clips": []}
+{
+ "clips": [
+  {
+   "clip": "nongmor-a31eb9c4ee",
+   "layouts": [
+    "burst",
+    "arrow",
+    "burst",
+    "icon",
+    "warning",
+    "list",
+    "icon",
+    "icons",
+    "speech"
+   ],
+   "icons": [
+    "battery",
+    "drop",
+    "question",
+    "person"
+   ],
+   "custom": [
+    "custom:mortar-lump"
+   ],
+   "open": [
+    "curious"
+   ],
+   "close": [
+    "plush"
+   ]
+  },
+  {
+   "clip": "nongmor-cb2c0b0a6f",
+   "layouts": [
+    "word",
+    "number",
+    "list",
+    "icons"
+   ],
+   "icons": [
+    "fire",
+    "drop"
+   ],
+   "custom": [
+    "custom:rolling_fireball_feet",
+    "custom:soaked-canvas-suit",
+    "custom:rolling_fireball_feet",
+    "custom:wet_body_water_rules"
+   ],
+   "open": [
+    "gasp"
+   ],
+   "close": [
+    "point-down"
+   ]
+  },
+  {
+   "clip": "nongmor-b857a46228",
+   "layouts": [
+    "word",
+    "word",
+    "icons",
+    "question"
+   ],
+   "icons": [
+    "love",
+    "bell"
+   ],
+   "custom": [
+    "custom:lab-mouse"
+   ],
+   "open": [
+    "shrug"
+   ],
+   "close": [
+    "heart"
+   ]
+  },
+  {
+   "clip": "nongmor-91e11ae716",
+   "layouts": [
+    "list",
+    "list",
+    "equation",
+    "icons"
+   ],
+   "icons": [
+    "love",
+    "bell"
+   ],
+   "custom": [
+    "custom:basket-ball-pool-floor",
+    "custom:underwater-pass-surface-breath"
+   ],
+   "open": [
+    "shocked"
+   ],
+   "close": [
+    "plush"
+   ]
+  },
+  {
+   "clip": "nongmor-26bf1b106b",
+   "layouts": [
+    "icon",
+    "list",
+    "word",
+    "icons"
+   ],
+   "icons": [
+    "person",
+    "love",
+    "bell"
+   ],
+   "custom": [],
+   "open": [
+    "magnify"
+   ],
+   "close": [
+    "plush"
+   ]
+  },
+  {
+   "clip": "nongmor-e432f719f5",
+   "layouts": [
+    "list",
+    "arrow",
+    "warning",
+    "icon",
+    "icons"
+   ],
+   "icons": [
+    "love",
+    "love",
+    "bell"
+   ],
+   "custom": [],
+   "open": [
+    "scared"
+   ],
+   "close": [
+    "plush"
+   ]
+  },
+  {
+   "clip": "nongmor-3d27f12f98",
+   "layouts": [
+    "icons",
+    "word",
+    "list",
+    "word",
+    "number",
+    "warning",
+    "arrow",
+    "list",
+    "icons",
+    "word",
+    "word",
+    "number",
+    "balance",
+    "beforeafter",
+    "number",
+    "warning",
+    "arrow",
+    "steps",
+    "icons",
+    "checklist",
+    "word",
+    "notes",
+    "icons"
+   ],
+   "icons": [
+    "question",
+    "cross",
+    "cloud",
+    "bolt",
+    "person",
+    "earth",
+    "love",
+    "bell"
+   ],
+   "custom": [
+    "custom:xenon-neutron",
+    "custom:button-blame",
+    "custom:shield-crack"
+   ],
+   "open": [
+    "peek"
+   ],
+   "close": [
+    "curious"
+   ]
+  },
+  {
+   "clip": "nongmor-e62f596cab",
+   "layouts": [
+    "list",
+    "icons",
+    "icon",
+    "icons",
+    "list",
+    "icon",
+    "word",
+    "word",
+    "trend",
+    "list",
+    "zoomin",
+    "timeline",
+    "number",
+    "calendar",
+    "checklist",
+    "list",
+    "warning",
+    "question",
+    "timeline",
+    "question"
+   ],
+   "icons": [
+    "love",
+    "bell",
+    "bacteria",
+    "question",
+    "down",
+    "person",
+    "flask",
+    "up",
+    "1928",
+    "1944",
+    "1928",
+    "1941",
+    "1944"
+   ],
+   "custom": [
+    "custom:mouse",
+    "custom:patient-iv",
+    "custom:corn-liquor",
+    "custom:resistant-survive"
+   ],
+   "open": [
+    "gasp"
+   ],
+   "close": [
+    "plush"
+   ]
+  },
+  {
+   "clip": "nongmor-aac0c07317",
+   "layouts": [
+    "icon",
+    "icons",
+    "icons",
+    "bars",
+    "list",
+    "number",
+    "body",
+    "cross",
+    "warning",
+    "timeline",
+    "spiral",
+    "target",
+    "warning",
+    "icons"
+   ],
+   "icons": [
+    "cross",
+    "coin",
+    "person",
+    "drop",
+    "flask",
+    "hand",
+    "eye",
+    "love",
+    "bell"
+   ],
+   "custom": [
+    "custom:xray_van_news",
+    "custom:radium_gift_box",
+    "custom:bone_marrow",
+    "custom:glow_tube_war"
+   ],
+   "open": [
+    "point-side"
+   ],
+   "close": [
+    "plush"
+   ]
+  },
+  {
+   "clip": "nongmor-3c22808df6",
+   "layouts": [
+    "number",
+    "number",
+    "list"
+   ],
+   "icons": [],
+   "custom": [
+    "custom:mars-rover-rust"
+   ],
+   "open": [
+    "shocked"
+   ],
+   "close": [
+    "plush"
+   ]
+  },
+  {
+   "clip": "nongmor-2d59674824",
+   "layouts": [
+    "list",
+    "icon",
+    "icons"
+   ],
+   "icons": [
+    "house",
+    "love",
+    "bell"
+   ],
+   "custom": [
+    "custom:coal-mine-tunnel"
+   ],
+   "open": [
+    "shocked"
+   ],
+   "close": [
+    "plush"
+   ]
+  },
+  {
+   "clip": "nongmor-7ffc122dab",
+   "layouts": [
+    "timeline",
+    "list",
+    "ratio",
+    "word",
+    "icon"
+   ],
+   "icons": [
+    "love"
+   ],
+   "custom": [],
+   "open": [
+    "point-side"
+   ],
+   "close": [
+    "plush"
+   ]
+  }
+ ]
+}
