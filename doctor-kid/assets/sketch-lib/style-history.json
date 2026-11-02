@@ -197,6 +197,17 @@
       "voice": "bright",
       "pattern": 3,
       "cutoff": 2200
+    },
+    {
+      "key": "nongmor-376912a7f4",
+      "title": "เรือจมแล้ว แต่น้ำมันยังลอยไปถึงเกาะ ทำไม?",
+      "open": "fact",
+      "hook_look": "punch",
+      "music": "am-f-c-g",
+      "bpm": 100,
+      "voice": "steady",
+      "pattern": 1,
+      "cutoff": 2200
     }
   ]
 }

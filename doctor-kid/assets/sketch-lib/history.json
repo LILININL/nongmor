@@ -1,28 +1,6 @@
 {
  "clips": [
   {
-   "clip": "nongmor-e432f719f5",
-   "layouts": [
-    "list",
-    "arrow",
-    "warning",
-    "icon",
-    "icons"
-   ],
-   "icons": [
-    "love",
-    "love",
-    "bell"
-   ],
-   "custom": [],
-   "open": [
-    "scared"
-   ],
-   "close": [
-    "plush"
-   ]
-  },
-  {
    "clip": "nongmor-3d27f12f98",
    "layouts": [
     "icons",
@@ -342,6 +320,36 @@
    ],
    "open": [
     "money"
+   ],
+   "close": [
+    "plush"
+   ]
+  },
+  {
+   "clip": "nongmor-376912a7f4",
+   "layouts": [
+    "list",
+    "list",
+    "arrow",
+    "arrow",
+    "cause",
+    "number",
+    "timeline",
+    "number",
+    "number",
+    "steps",
+    "cause",
+    "icons"
+   ],
+   "icons": [
+    "love",
+    "bell"
+   ],
+   "custom": [
+    "custom:damaged_oil_tanker"
+   ],
+   "open": [
+    "megaphone"
    ],
    "close": [
     "plush"
