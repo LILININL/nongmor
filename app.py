@@ -135,7 +135,8 @@ def running_commands(secrets=()):
                 cpu = child.cpu_times()
         except psutil.Error:
             continue
-        label = next((text for key, text in TOOL_NAMES if key in name.lower()), name)
+        exe = (command[0] if command else "").lower()  # Claude ตั้งชื่อไฟล์ตามเลขรุ่น (เช่น 2.1.316) ต้องดูที่อยู่ไฟล์ด้วย
+        label = next((text for key, text in TOOL_NAMES if key in name.lower() or key in exe), name)
         group = groups.setdefault(label, {'label': label, 'count': 0, 'seconds': 0, 'cpu': 0.0, 'command': ''})
         group['count'] += 1
         group['cpu'] += cpu.user + cpu.system
@@ -466,7 +467,7 @@ with gr.Blocks(title="สตูดิโอคลิป · น้องหมอ
                                                       info="เว้นว่างได้ AI จะหาเรื่องวิทย์ สาระ หรือเรื่องน่าสงสัยมาเอง",
                                                       placeholder="เช่น ทำไมแมวชอบกล่อง, ทำไมหาวแล้วติดกัน")
                             doctor_btn = gr.Button("ให้น้องหมออธิบาย", variant="primary", size="lg")
-                            gr.HTML('<p class="hint">ภาพจริงค้นจาก Wikimedia Commons ไม่ใช้เครดิตวาดภาพ AI · เสียงน้องหมอจาก ElevenLabs (ใช้เครดิต) · '
+                            gr.HTML('<p class="hint">ภาพจริงค้นจากเว็บข่าวก่อน ไม่เจอค่อยใช้ Wikipedia/คลังภาพฟรี ไม่ใช้เครดิตวาดภาพ AI · เสียงน้องหมอจาก ElevenLabs (ใช้เครดิต) · '
                                     'ต้องมีไฟล์ elevenlabs-key.txt</p>')
                         with gr.Tab("มีมแมว"):
                             meme_count = gr.Slider(1, 10, value=1, step=1, label="จำนวนคลิป")
