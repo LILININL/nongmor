@@ -232,25 +232,59 @@ def api_key():
     return key
 
 
-def speak_body(text, settings=None):
-    tagged = ("[curious] " if text.rstrip().endswith("?") else "") + speakable(text)
+FIXES = ROOT / "คำอ่านผิด.txt"  # ผู้ใช้เพิ่มเอง: คำในบท = ตัวสะกดที่ทำให้เสียงอ่านถูก
+
+
+def read_fixes(path=FIXES):
+    """{คำ: คำอ่าน} อ่านใหม่ทุกครั้ง (แก้ไฟล์แล้วไม่ต้องปิดโปรแกรม) คำยาวก่อน ไม่ให้คำสั้นไปแทนกลางคำยาว"""
+    pairs = {}
+    if path.is_file():
+        for line in path.read_text(encoding="utf-8-sig").splitlines():
+            word, eq, say = line.partition("=")
+            if eq and not line.lstrip().startswith("#") and word.strip() and say.strip():
+                pairs[word.strip()] = say.strip()
+    return dict(sorted(pairs.items(), key=lambda kv: -len(kv[0])))
+
+
+def tts_text(text, fixes=None):
+    """ข้อความที่ส่งให้เสียงอ่าน (ซับยังแสดงตามบท) 2026-11-03 ผู้ใช้ว่าตัวเลข/ปีหยุดยาวก่อนพูด:
+    ไทยไม่เว้นวรรคระหว่างคำ ตัวเสียงถือช่องว่างเป็นจุดหยุด จึงตัดช่องว่างหน้าตัวเลข และ พ.ศ./ค.ศ. มีจุด = จบประโยค อ่านเป็นคำเต็ม"""
+    fixes = read_fixes() if fixes is None else fixes
+    if fixes:
+        text = re.sub("|".join(map(re.escape, fixes)), lambda m: fixes[m.group(0)], text)
+    text = re.sub(r"พ\.\s*ศ\.?", "พุทธศักราช", text)  # 2026-11-03c ผู้ใช้เลือกคำเต็ม (พอศอ/คอศอ เสียงอ่านเป็น คอ-ออ-สอ)
+    text = re.sub(r"ค\.\s*ศ\.?", "คริสต์ศักราช", text)
+    # 2026-11-03b ผู้ใช้ฟังแล้วยังหยุดยาว "ปี .... 1746 .......... ตัว": ตัดช่องว่างทั้งหน้าและหลังตัวเลข และหลัง "ปี" ก่อน พุทธศักราช/คริสต์ศักราช
+    text = re.sub(r"(?<=[฀-๿])\s+(?=\d)|(?<=\d)\s+(?=[฀-๿])|(?<=ปี)\s+(?=พุทธศักราช|คริสต์ศักราช)", "", text)
+    return speakable(text)
+
+
+def speak_body(text, settings=None, prev="", nxt=""):
+    tagged = ("[curious] " if text.rstrip().endswith("?") else "") + tts_text(text)
     body = {"text": tagged, "model_id": VOICE_MODEL, "language_code": "th"}
     if settings:
         body["voice_settings"] = dict(settings)
+    # ประโยคก่อน/หลังให้เสียงรู้บริบท น้ำเสียงต่อกันและอ่านคำสั้นๆ ถูกขึ้น (ไม่ถูกอ่านออกเสียง)
+    if prev:
+        body["previous_text"] = tts_text(prev)
+    if nxt:
+        body["next_text"] = tts_text(nxt)
     return json.dumps(body).encode()
 
 
-def speak(text, path, settings=None):
+def speak(text, path, settings=None, prev="", nxt=""):
     """เสียงน้องหมอ 1 ประโยค คำถามใส่แท็ก [curious] ให้ขึ้นเสียงสงสัย (แท็กไม่ถูกอ่านออกเสียงในรุ่น v4)
-    settings = โทนเสียงของคลิปนี้ (สลับทุกคลิป กันเสียงเหมือนเดิมทุกคลิป) ถ้ารุ่นนี้ไม่รับ (400/422) ส่งใหม่แบบค่าเริ่มต้น"""
-    for body in ([speak_body(text, settings)] if settings else []) + [speak_body(text)]:
+    settings = โทนเสียงของคลิปนี้ (สลับทุกคลิป กันเสียงเหมือนเดิมทุกคลิป) prev/nxt = ประโยคข้างเคียง
+    ถ้ารุ่นนี้ไม่รับ (400/422) ส่งใหม่โดยตัด settings แล้วตัดบริบทออกทีละขั้น"""
+    bodies = list(dict.fromkeys([speak_body(text, settings, prev, nxt), speak_body(text, None, prev, nxt), speak_body(text)]))
+    for i, body in enumerate(bodies):
         request = urllib.request.Request(f"https://api.elevenlabs.io/v1/text-to-speech/{VOICE_ID}?output_format=mp3_44100_128", body,
                                          headers={"xi-api-key": api_key(), "Content-Type": "application/json", "Accept": "audio/mpeg"})
         try:
             data = urllib.request.urlopen(request, timeout=120).read()
             break
         except urllib.error.HTTPError as e:  # ElevenLabs บอกเหตุผลไว้ในเนื้อคำตอบ (คีย์ผิด เครดิตหมด รุ่นไม่รองรับ)
-            if e.code in (400, 422) and b"voice_settings" in body:
+            if e.code in (400, 422) and i < len(bodies) - 1:
                 continue
             raise RuntimeError(f"ElevenLabs ทำเสียงไม่ได้ ({e.code}): {e.read().decode('utf-8', 'replace')[:300]}") from None
     path.write_bytes(data)
@@ -2185,9 +2219,11 @@ def produce(work, plan, kind, topic, link, log=print, progress=None, video=None,
     t = LEAD
     for i, s in enumerate(segs, 1):
         text = no_emoji(" ".join(str(l).strip() for l in s["lines"]))
-        audio = work / f"voice-{hashlib.sha1(text.encode()).hexdigest()[:10]}.mp3"
+        s["spoken"] = tts_text(text)  # แก้คำอ่านผิดแล้ว = ไฟล์เสียงใหม่ (ประโยคที่ไม่เปลี่ยนใช้ไฟล์เดิม ไม่เสียเครดิตซ้ำ)
+        audio = work / f"voice-{hashlib.sha1(s['spoken'].encode()).hexdigest()[:10]}.mp3"
         if not audio.exists():  # มีแล้ว = รอบก่อนพังกลางทาง ไม่เสียเครดิตซ้ำ
-            speak(text, audio, VOICE_LOOKS.get((plan.get("style") or {}).get("voice")))
+            near = lambda k: no_emoji(" ".join(str(l).strip() for l in segs[k]["lines"])) if 0 <= k < len(segs) else ""
+            speak(text, audio, VOICE_LOOKS.get((plan.get("style") or {}).get("voice")), near(i - 2), near(i))
         s.update(text=text, voice=audio.name, t=round(t, 3), end=round(t + duration(audio), 3))
         t = s["end"] + GAP
         report(progress, title, 5 + int(35 * i / len(segs)), f"พากย์เสียง {i}/{len(segs)} ประโยค")
@@ -2257,6 +2293,8 @@ def produce(work, plan, kind, topic, link, log=print, progress=None, video=None,
             for name, p in credits.items() if name in used))
     if video:
         notes.append(f"ภาพฉากจากคลิปการ์ตูนต้นฉบับ: {link}")
+    # ไว้ดูว่าคำที่เพี้ยนเป็นเพราะข้อความที่ส่ง หรือเพราะตัวเสียงเอง (เจอคำเพี้ยนให้เพิ่มใน คำอ่านผิด.txt)
+    notes.append("บทพากย์ที่ส่งให้เสียงอ่านจริง (ไม่ต้องโพสต์):\n" + "\n".join(f"{i}. {s.get('spoken', s['text'])}" for i, s in enumerate(segs, 1)))
     sources = [str(x) for x in plan.get("sources") or [] if str(x).strip()]
     txt = out.with_suffix(".txt")
     rest = txt.read_text(encoding="utf-8").split("\n", 1)[1] if txt.is_file() else ""  # บรรทัดแรกที่ finalize เขียน = ชื่อคลิป
@@ -2608,6 +2646,13 @@ if __name__ == "__main__":
     for a, b in zip(_hist, _hist[1:]):
         assert a["music"] != b["music"] and a["open"] != b["open"] and a["voice"] != b["voice"] and a["hook_look"] != b["hook_look"]
     assert json.loads(speak_body("ทำไมนะ?", VOICE_LOOKS["calm"]))["voice_settings"]["speed"] == 0.98 and "voice_settings" not in json.loads(speak_body("ก"))
+    assert tts_text("เมื่อปี พ.ศ. 2567 นกหายไป") == "เมื่อปีพุทธศักราชสองพันห้าร้อยหกสิบเจ็ดนกหายไป" and tts_text("อีก 1,746 ตัว!") == "อีกหนึ่งพันเจ็ดร้อยสี่สิบหกตัว!" and tts_text("ค.ศ.1986") == "คริสต์ศักราชหนึ่งพันเก้าร้อยแปดสิบหก"
+    assert tts_text("นกแก้วกับนก", {"นกแก้ว": "นกแก๊ว", "นก": "น๊ก"}) == "นกแก๊วกับน๊ก" and tts_text("ปี 5", {}) == "ปีห้า"
+    with tempfile.TemporaryDirectory() as _d:
+        (Path(_d) / "f.txt").write_text("# นก = x\nนก = น๊ก\nเสีย=\n ตัวผู้ = ตั๊วผู้ \n", encoding="utf-8")
+        assert read_fixes(Path(_d) / "f.txt") == {"ตัวผู้": "ตั๊วผู้", "นก": "น๊ก"}
+    _b = json.loads(speak_body("ข", None, "ก", "ค"))
+    assert _b["previous_text"] == "ก" and _b["next_text"] == "ค" and "previous_text" not in json.loads(speak_body("ข"))
     _tz = ZoneInfo("Asia/Bangkok")
     _now = datetime(2026, 11, 1, 20, 0, tzinfo=_tz)
     _sl = []
