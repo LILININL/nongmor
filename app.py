@@ -128,12 +128,22 @@ def running_commands(secrets=()):
     except psutil.Error:
         return []
     now = time.time()
+    args = {}
+    for child in children:
+        try:
+            args[child.pid] = child.cmdline()[1:]
+        except psutil.Error:
+            pass
     for child in children:
         try:
             with child.oneshot():
                 name, command, started = child.name(), child.cmdline(), child.create_time()
                 cpu = child.cpu_times()
+                parent = child.ppid()
         except psutil.Error:
+            continue
+        # Windows: python.exe ของ venv เป็นตัวเปิดต่อ ไปเปิด python จริงด้วยอาร์กิวเมนต์เดิม = คำสั่งเดียวกัน ไม่แสดงซ้ำ
+        if parent in args and args[parent] == command[1:]:
             continue
         exe = (command[0] if command else "").lower()  # Claude ตั้งชื่อไฟล์ตามเลขรุ่น (เช่น 2.1.316) ต้องดูที่อยู่ไฟล์ด้วย
         label = next((text for key, text in TOOL_NAMES if key in name.lower() or key in exe), name)
