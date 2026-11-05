@@ -1,269 +1,6 @@
 {
  "clips": [
   {
-   "clip": "nongmor-3d27f12f98",
-   "layouts": [
-    "icons",
-    "word",
-    "list",
-    "word",
-    "number",
-    "warning",
-    "arrow",
-    "list",
-    "icons",
-    "word",
-    "word",
-    "number",
-    "balance",
-    "beforeafter",
-    "number",
-    "warning",
-    "arrow",
-    "steps",
-    "icons",
-    "checklist",
-    "word",
-    "notes",
-    "icons"
-   ],
-   "icons": [
-    "question",
-    "cross",
-    "cloud",
-    "bolt",
-    "person",
-    "earth",
-    "love",
-    "bell"
-   ],
-   "custom": [
-    "custom:xenon-neutron",
-    "custom:button-blame",
-    "custom:shield-crack"
-   ],
-   "open": [
-    "peek"
-   ],
-   "close": [
-    "curious"
-   ]
-  },
-  {
-   "clip": "nongmor-e62f596cab",
-   "layouts": [
-    "list",
-    "icons",
-    "icon",
-    "icons",
-    "list",
-    "icon",
-    "word",
-    "word",
-    "trend",
-    "list",
-    "zoomin",
-    "timeline",
-    "number",
-    "calendar",
-    "checklist",
-    "list",
-    "warning",
-    "question",
-    "timeline",
-    "question"
-   ],
-   "icons": [
-    "love",
-    "bell",
-    "bacteria",
-    "question",
-    "down",
-    "person",
-    "flask",
-    "up",
-    "1928",
-    "1944",
-    "1928",
-    "1941",
-    "1944"
-   ],
-   "custom": [
-    "custom:mouse",
-    "custom:patient-iv",
-    "custom:corn-liquor",
-    "custom:resistant-survive"
-   ],
-   "open": [
-    "gasp"
-   ],
-   "close": [
-    "plush"
-   ]
-  },
-  {
-   "clip": "nongmor-aac0c07317",
-   "layouts": [
-    "icon",
-    "icons",
-    "icons",
-    "bars",
-    "list",
-    "number",
-    "body",
-    "cross",
-    "warning",
-    "timeline",
-    "spiral",
-    "target",
-    "warning",
-    "icons"
-   ],
-   "icons": [
-    "cross",
-    "coin",
-    "person",
-    "drop",
-    "flask",
-    "hand",
-    "eye",
-    "love",
-    "bell"
-   ],
-   "custom": [
-    "custom:xray_van_news",
-    "custom:radium_gift_box",
-    "custom:bone_marrow",
-    "custom:glow_tube_war"
-   ],
-   "open": [
-    "point-side"
-   ],
-   "close": [
-    "plush"
-   ]
-  },
-  {
-   "clip": "nongmor-3c22808df6",
-   "layouts": [
-    "number",
-    "number",
-    "list"
-   ],
-   "icons": [],
-   "custom": [
-    "custom:mars-rover-rust"
-   ],
-   "open": [
-    "shocked"
-   ],
-   "close": [
-    "plush"
-   ]
-  },
-  {
-   "clip": "nongmor-2d59674824",
-   "layouts": [
-    "list",
-    "icon",
-    "icons"
-   ],
-   "icons": [
-    "house",
-    "love",
-    "bell"
-   ],
-   "custom": [
-    "custom:coal-mine-tunnel"
-   ],
-   "open": [
-    "shocked"
-   ],
-   "close": [
-    "plush"
-   ]
-  },
-  {
-   "clip": "nongmor-7ffc122dab",
-   "layouts": [
-    "timeline",
-    "list",
-    "ratio",
-    "word",
-    "icon"
-   ],
-   "icons": [
-    "love"
-   ],
-   "custom": [],
-   "open": [
-    "point-side"
-   ],
-   "close": [
-    "plush"
-   ]
-  },
-  {
-   "clip": "nongmor-93d14503c5",
-   "layouts": [
-    "icon",
-    "icons",
-    "list",
-    "word",
-    "word",
-    "question"
-   ],
-   "icons": [
-    "tooth",
-    "face-angry",
-    "magnifier"
-   ],
-   "custom": [],
-   "open": [
-    "curious"
-   ],
-   "close": [
-    "plush"
-   ]
-  },
-  {
-   "clip": "nongmor-e7c999eaec",
-   "layouts": [
-    "icons"
-   ],
-   "icons": [
-    "love",
-    "bell"
-   ],
-   "custom": [
-    "custom:peg-gravity-soil",
-    "custom:underground-pod-clock"
-   ],
-   "open": [
-    "magnify"
-   ],
-   "close": [
-    "hope"
-   ]
-  },
-  {
-   "clip": "nongmor-71ad078c1a",
-   "layouts": [
-    "list"
-   ],
-   "icons": [],
-   "custom": [
-    "custom:mudflow-town",
-    "custom:unclear-warning"
-   ],
-   "open": [
-    "run"
-   ],
-   "close": [
-    "plush"
-   ]
-  },
-  {
    "clip": "nongmor-0c8593adb2",
    "layouts": [
     "word",
@@ -350,6 +87,186 @@
    ],
    "open": [
     "megaphone"
+   ],
+   "close": [
+    "plush"
+   ]
+  },
+  {
+   "clip": "nongmor-e7164812b2",
+   "layouts": [
+    "word",
+    "arrow",
+    "icon"
+   ],
+   "icons": [
+    "mountain"
+   ],
+   "custom": [
+    "custom:stone-inscription"
+   ],
+   "open": [
+    "flashlight"
+   ],
+   "close": [
+    "heart"
+   ]
+  },
+  {
+   "clip": "nongmor-0fc80d0e78",
+   "layouts": [
+    "icons"
+   ],
+   "icons": [
+    "love",
+    "bell"
+   ],
+   "custom": [
+    "custom:diver-entry",
+    "custom:diving-race"
+   ],
+   "open": [
+    "gasp"
+   ],
+   "close": [
+    "plush"
+   ]
+  },
+  {
+   "clip": "nongmor-8dab8ee639",
+   "layouts": [
+    "word",
+    "list",
+    "warning",
+    "icon"
+   ],
+   "icons": [
+    "question"
+   ],
+   "custom": [
+    "custom:fox"
+   ],
+   "open": [
+    "peek"
+   ],
+   "close": [
+    "hope"
+   ]
+  },
+  {
+   "clip": "nongmor-6475de0a7f",
+   "layouts": [
+    "question"
+   ],
+   "icons": [],
+   "custom": [
+    "custom:solar-wind-aurora"
+   ],
+   "open": [
+    "curious"
+   ],
+   "close": [
+    "plush"
+   ]
+  },
+  {
+   "clip": "nongmor-93fad7593c",
+   "layouts": [
+    "list",
+    "word",
+    "word"
+   ],
+   "icons": [],
+   "custom": [
+    "custom:dish-cables"
+   ],
+   "open": [
+    "point-side"
+   ],
+   "close": [
+    "point-down"
+   ]
+  },
+  {
+   "clip": "nongmor-554b007eec",
+   "layouts": [
+    "number",
+    "list"
+   ],
+   "icons": [
+    "love",
+    "bell",
+    "cat"
+   ],
+   "custom": [],
+   "open": [
+    "idea"
+   ],
+   "close": [
+    "plush"
+   ]
+  },
+  {
+   "clip": "nongmor-3a051364e8",
+   "layouts": [
+    "icon",
+    "number",
+    "icon"
+   ],
+   "icons": [
+    "question",
+    "cell"
+   ],
+   "custom": [],
+   "open": [
+    "shocked"
+   ],
+   "close": [
+    "heart"
+   ]
+  },
+  {
+   "clip": "nongmor-d119f00d2a",
+   "layouts": [
+    "list",
+    "icon",
+    "list",
+    "icons"
+   ],
+   "icons": [
+    "trash",
+    "love",
+    "bell"
+   ],
+   "custom": [],
+   "open": [
+    "gasp"
+   ],
+   "close": [
+    "plush"
+   ]
+  },
+  {
+   "clip": "nongmor-1651cd0d47",
+   "layouts": [
+    "list",
+    "number",
+    "word",
+    "icon",
+    "list",
+    "icon",
+    "compare",
+    "question"
+   ],
+   "icons": [
+    "down",
+    "check"
+   ],
+   "custom": [
+    "custom:leather-ball-loop"
+   ],
+   "open": [
+    "fanboy"
    ],
    "close": [
     "plush"

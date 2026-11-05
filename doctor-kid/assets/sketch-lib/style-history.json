@@ -208,6 +208,105 @@
       "voice": "steady",
       "pattern": 1,
       "cutoff": 2200
+    },
+    {
+      "key": "nongmor-e7164812b2",
+      "title": "จารึกสุโขทัยพูดถึงผีบนเขา ผีทำหน้าที่อะไร?",
+      "open": "you",
+      "hook_look": "stamp",
+      "music": "c-am-f-g",
+      "bpm": 84,
+      "voice": "lively",
+      "pattern": 1,
+      "cutoff": 2800
+    },
+    {
+      "key": "nongmor-0fc80d0e78",
+      "title": "ศาลเก่าให้คนดำน้ำแข่ง ต่างจากศาลวันนี้ยังไง?",
+      "open": "paradox",
+      "hook_look": "slide",
+      "music": "d-bm-g-a",
+      "bpm": 96,
+      "voice": "calm",
+      "pattern": 0,
+      "cutoff": 3400
+    },
+    {
+      "key": "nongmor-8dab8ee639",
+      "title": "ถ้าเจอกิ้งก่าพุ่งเลือดจากตาใส่คุณ จะทำยังไง?",
+      "open": "whatif",
+      "hook_look": "punch",
+      "music": "c-g-am-f",
+      "bpm": 88,
+      "voice": "bright",
+      "pattern": 2,
+      "cutoff": 2200
+    },
+    {
+      "key": "nongmor-6475de0a7f",
+      "title": "แสงเหนือดาวอังคารลากเป็นเส้นได้ยังไง?",
+      "open": "fact",
+      "hook_look": "stamp",
+      "music": "am-f-c-g",
+      "bpm": 92,
+      "voice": "steady",
+      "pattern": 0,
+      "cutoff": 2800
+    },
+    {
+      "key": "nongmor-93fad7593c",
+      "title": "กล้องฟังดาวจีนต้องย้ายคนเกือบหมื่น ทำไม?",
+      "open": "you",
+      "hook_look": "slide",
+      "music": "f-g-em-am",
+      "bpm": 84,
+      "voice": "lively",
+      "pattern": 3,
+      "cutoff": 2200
+    },
+    {
+      "key": "nongmor-554b007eec",
+      "title": "ถ้าคุณหยอดเหรียญซื้อตรา ตู้จะจ่ายอะไรออกมา?",
+      "open": "myth",
+      "hook_look": "punch",
+      "music": "c-am-f-g",
+      "bpm": 96,
+      "voice": "calm",
+      "pattern": 0,
+      "cutoff": 3400
+    },
+    {
+      "key": "nongmor-3a051364e8",
+      "title": "เดวิลติดมะเร็งกันได้ เหมือนหวัดติดกันไหม?",
+      "open": "paradox",
+      "hook_look": "stamp",
+      "music": "d-bm-g-a",
+      "bpm": 100,
+      "voice": "bright",
+      "pattern": 1,
+      "cutoff": 2200
+    },
+    {
+      "key": "nongmor-d119f00d2a",
+      "title": "หุ่นยนต์พาคนดูลงทะเลลึก เจออะไรบ้าง?",
+      "open": "fact",
+      "hook_look": "slide",
+      "music": "c-g-am-f",
+      "bpm": 88,
+      "voice": "steady",
+      "pattern": 2,
+      "cutoff": 2200
+    },
+    {
+      "key": "nongmor-1651cd0d47",
+      "title": "นักขี่ม้าแย่งของกลางสนาม มันคืออะไร?",
+      "open": "whatif",
+      "hook_look": "punch",
+      "music": "am-f-c-g",
+      "bpm": 84,
+      "voice": "lively",
+      "pattern": 2,
+      "cutoff": 2200
     }
   ]
 }
