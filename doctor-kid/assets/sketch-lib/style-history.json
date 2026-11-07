@@ -307,6 +307,17 @@
       "voice": "lively",
       "pattern": 2,
       "cutoff": 2200
+    },
+    {
+      "key": "nongmor-be2808d136",
+      "title": "ลูกสาหร่ายนี้ไม่มีขา ทำไมยังกลิ้งได้?",
+      "open": "you",
+      "hook_look": "stamp",
+      "music": "f-g-em-am",
+      "bpm": 92,
+      "voice": "calm",
+      "pattern": 3,
+      "cutoff": 2800
     }
   ]
 }
