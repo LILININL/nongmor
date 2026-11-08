@@ -327,10 +327,12 @@ def upload_clip(path, key, log=print, progress=None):
     key = รหัสงาน ตัวอังกฤษล้วน ชื่อไฟล์ไทยในลิงก์แล้วยุ่ง"""
     exe, dest = rclone(), f"gdrive:Alumilite/{key}.mp4"
     # จำกัดการลองซ้ำ: ถ้า Google ตอบ rateLimitExceeded ค่าเริ่มต้นของ rclone จะวนลองเป็นสิบนาทีจนดูเหมือนค้าง
+    size = Path(path).stat().st_size
     try:
+        # เวลารอยืดตามขนาดไฟล์: เน็ตช้าสุดที่เจอ ~0.06 MB/วิ คลิป 64 MB ใช้ ~1,000 วิ (2026-11-08 เคยโดนตัดที่ 600 วิ ตอนอัปไป 78%)
         stream_command([exe, "copyto", str(path), dest, "--retries", "2", "--low-level-retries", "3",
                         "--use-json-log", "--stats", "1s", "--stats-log-level", "NOTICE", "--log-level", "INFO"],
-                       log=log, progress=progress, timeout=600, total=Path(path).stat().st_size)
+                       log=log, progress=progress, timeout=max(600, size // 30_000), total=size)
         log('อัปโหลดเสร็จแล้ว · กำลังขอลิงก์แชร์จาก Google Drive')
         link = run([exe, "link", dest], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120).stdout.strip()
         log('ได้ลิงก์แชร์แล้ว · กำลังตรวจว่าเปิดเป็นไฟล์ MP4 ได้จริง')
