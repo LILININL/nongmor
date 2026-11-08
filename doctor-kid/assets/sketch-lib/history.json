@@ -1,29 +1,6 @@
 {
  "clips": [
   {
-   "clip": "nongmor-0c8593adb2",
-   "layouts": [
-    "word",
-    "list",
-    "list",
-    "equation",
-    "icons"
-   ],
-   "icons": [
-    "love",
-    "bell"
-   ],
-   "custom": [
-    "custom:ballot_box"
-   ],
-   "open": [
-    "newspaper"
-   ],
-   "close": [
-    "plush"
-   ]
-  },
-  {
    "clip": "nongmor-26622f21fd",
    "layouts": [
     "icons"
@@ -267,6 +244,61 @@
    ],
    "open": [
     "fanboy"
+   ],
+   "close": [
+    "plush"
+   ]
+  },
+  {
+   "clip": "nongmor-be2808d136",
+   "layouts": [
+    "number",
+    "icon",
+    "word",
+    "arrow",
+    "list",
+    "icon",
+    "number",
+    "list",
+    "percent",
+    "percent",
+    "word",
+    "question",
+    "magnify",
+    "arrow",
+    "burst",
+    "cycle",
+    "target",
+    "bars",
+    "timeline",
+    "quote",
+    "magnify",
+    "equation",
+    "funnel",
+    "path",
+    "question",
+    "steps",
+    "notes",
+    "warning",
+    "icons",
+    "icons"
+   ],
+   "icons": [
+    "gas",
+    "snow",
+    "magnifier",
+    "magnifier",
+    "love",
+    "bell",
+    "love",
+    "bell"
+   ],
+   "custom": [
+    "custom:algae-ball",
+    "custom:wet_body_water_rules"
+   ],
+   "open": [
+    "peek"
    ],
    "close": [
     "plush"
