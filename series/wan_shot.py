@@ -3,10 +3,11 @@
 ต้องเปิด ComfyUI ไว้ก่อนที่ http://127.0.0.1:8188 (C:\\Users\\INFR\\ComfyUI)
 ใช้: python series/wan_shot.py <ภาพตั้งต้น> <ไฟล์พรอมต์.txt> <ผลลัพธ์.mp4> [วินาที]
 """
-import json, shutil, sys, time, urllib.request, uuid
+import json, os, shutil, sys, time, urllib.request, uuid
 from pathlib import Path
 
-COMFY = Path(r"C:\Users\INFR\ComfyUI")
+# Windows ติดตั้งไว้ที่ C:\Users\INFR\ComfyUI, Mac ที่ ~/ComfyUI (เปลี่ยนได้ด้วย COMFY_DIR)
+COMFY = Path(os.environ.get("COMFY_DIR") or (r"C:\Users\INFR\ComfyUI" if os.name == "nt" else "~/ComfyUI")).expanduser()
 URL = "http://127.0.0.1:8188"
 FPS = 16
 NEG = ("static, frozen, still image, blurry, low quality, jpeg artifacts, deformed face, face morphing, "
