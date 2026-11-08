@@ -180,7 +180,8 @@ def post_input(clip, channel, when, mode):
             raise BufferError('อ่านความยาวคลิปไม่ได้ จึงยังไม่ส่ง Facebook กรุณาตรวจไฟล์วิดีโอในเครื่อง') from e
         if length <= 0:
             raise BufferError('ไฟล์วิดีโอไม่มีความยาว จึงยังไม่ส่ง Facebook')
-        facebook_type = 'post' if length > 90 else 'reel'
+        # BUFFER_FB_POST=1 = บังคับโพสต์วิดีโอปกติ (2026-11-08 Buffer ปฏิเสธ Reel 84.6 วิ ว่าเกิน 1m 30s ทั้งที่ไม่เกิน)
+        facebook_type = 'post' if length > 90 or os.environ.get('BUFFER_FB_POST') == '1' else 'reel'
     metadata = {'youtube': {'title': title, 'categoryId': '27',
                             'privacy': 'public', 'madeForKids': False, 'isAiGenerated': False},
                 'tiktok': {'isAiGenerated': False}, 'facebook': {'type': facebook_type}}
