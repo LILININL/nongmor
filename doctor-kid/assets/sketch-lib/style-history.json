@@ -318,6 +318,105 @@
       "voice": "calm",
       "pattern": 3,
       "cutoff": 2800
+    },
+    {
+      "key": "nongmor-bf9cd9fcf5",
+      "title": "หมู่บ้านกลางทะเลทรายถูกทรายกลบ คนย้ายไปไหน?",
+      "open": "myth",
+      "hook_look": "slide",
+      "music": "c-am-f-g",
+      "bpm": 96,
+      "voice": "bright",
+      "pattern": 2,
+      "cutoff": 2200
+    },
+    {
+      "key": "nongmor-474b99b7d6",
+      "title": "ลูกแตงโมในไร่แตกดังปึ้ก ทำไมเหมือนโดนปา?",
+      "open": "fact",
+      "hook_look": "punch",
+      "music": "c-g-am-f",
+      "bpm": 100,
+      "voice": "steady",
+      "pattern": 1,
+      "cutoff": 2800
+    },
+    {
+      "key": "nongmor-615862dc6a",
+      "title": "หลุมยักษ์ในรัสเซียโตทุกปี เกิดขึ้นได้ยังไง?",
+      "open": "paradox",
+      "hook_look": "stamp",
+      "music": "am-f-c-g",
+      "bpm": 84,
+      "voice": "lively",
+      "pattern": 0,
+      "cutoff": 2200
+    },
+    {
+      "key": "nongmor-8602925ada",
+      "title": "ชาวบ้านผิวปากคุยข้ามหุบเขา แล้วเข้าใจกันได้ยังไง?",
+      "open": "whatif",
+      "hook_look": "slide",
+      "music": "f-g-em-am",
+      "bpm": 88,
+      "voice": "calm",
+      "pattern": 2,
+      "cutoff": 3400
+    },
+    {
+      "key": "nongmor-456626bc29",
+      "title": "หญิงเชจูลงไปงมหอย ไม่ใช้ถังได้ยังไง?",
+      "open": "myth",
+      "hook_look": "punch",
+      "music": "c-am-f-g",
+      "bpm": 96,
+      "voice": "bright",
+      "pattern": 3,
+      "cutoff": 2200
+    },
+    {
+      "key": "nongmor-ccbf3472b2",
+      "title": "ปล่อยยุงเข้าเมือง ทำไมไข้เลือดออกกลับลด?",
+      "open": "fact",
+      "hook_look": "stamp",
+      "music": "c-g-am-f",
+      "bpm": 100,
+      "voice": "steady",
+      "pattern": 1,
+      "cutoff": 2200
+    },
+    {
+      "key": "nongmor-d35e65f431",
+      "title": "ถ้าคุณติดแท็กจิ๋วบนหลังผีเสื้อ มันจะบินไปไหน?",
+      "open": "paradox",
+      "hook_look": "slide",
+      "music": "d-bm-g-a",
+      "bpm": 84,
+      "voice": "lively",
+      "pattern": 3,
+      "cutoff": 2800
+    },
+    {
+      "key": "nongmor-92c8dbef44",
+      "title": "ข่าวในไลน์หลอกคนได้ ศพบนหาดหลอกทัพได้ไง?",
+      "open": "you",
+      "hook_look": "punch",
+      "music": "f-g-em-am",
+      "bpm": 92,
+      "voice": "calm",
+      "pattern": 3,
+      "cutoff": 3400
+    },
+    {
+      "key": "nongmor-38c244b336",
+      "title": "ก๊าซจากทะเลสาบไหลท่วมหมู่บ้านได้ยังไง?",
+      "open": "myth",
+      "hook_look": "stamp",
+      "music": "c-am-f-g",
+      "bpm": 88,
+      "voice": "bright",
+      "pattern": 1,
+      "cutoff": 2800
     }
   ]
 }

@@ -1,189 +1,6 @@
 {
  "clips": [
   {
-   "clip": "nongmor-26622f21fd",
-   "layouts": [
-    "icons"
-   ],
-   "icons": [
-    "love",
-    "bell",
-    "cat"
-   ],
-   "custom": [],
-   "open": [
-    "shocked"
-   ],
-   "close": [
-    "plush"
-   ]
-  },
-  {
-   "clip": "nongmor-f9968fb5d6",
-   "layouts": [
-    "steps",
-    "list",
-    "icons"
-   ],
-   "icons": [
-    "love",
-    "bell"
-   ],
-   "custom": [
-    "custom:magnifier-search"
-   ],
-   "open": [
-    "money"
-   ],
-   "close": [
-    "plush"
-   ]
-  },
-  {
-   "clip": "nongmor-376912a7f4",
-   "layouts": [
-    "list",
-    "list",
-    "arrow",
-    "arrow",
-    "cause",
-    "number",
-    "timeline",
-    "number",
-    "number",
-    "steps",
-    "cause",
-    "icons"
-   ],
-   "icons": [
-    "love",
-    "bell"
-   ],
-   "custom": [
-    "custom:damaged_oil_tanker"
-   ],
-   "open": [
-    "megaphone"
-   ],
-   "close": [
-    "plush"
-   ]
-  },
-  {
-   "clip": "nongmor-e7164812b2",
-   "layouts": [
-    "word",
-    "arrow",
-    "icon"
-   ],
-   "icons": [
-    "mountain"
-   ],
-   "custom": [
-    "custom:stone-inscription"
-   ],
-   "open": [
-    "flashlight"
-   ],
-   "close": [
-    "heart"
-   ]
-  },
-  {
-   "clip": "nongmor-0fc80d0e78",
-   "layouts": [
-    "icons"
-   ],
-   "icons": [
-    "love",
-    "bell"
-   ],
-   "custom": [
-    "custom:diver-entry",
-    "custom:diving-race"
-   ],
-   "open": [
-    "gasp"
-   ],
-   "close": [
-    "plush"
-   ]
-  },
-  {
-   "clip": "nongmor-8dab8ee639",
-   "layouts": [
-    "word",
-    "list",
-    "warning",
-    "icon"
-   ],
-   "icons": [
-    "question"
-   ],
-   "custom": [
-    "custom:fox"
-   ],
-   "open": [
-    "peek"
-   ],
-   "close": [
-    "hope"
-   ]
-  },
-  {
-   "clip": "nongmor-6475de0a7f",
-   "layouts": [
-    "question"
-   ],
-   "icons": [],
-   "custom": [
-    "custom:solar-wind-aurora"
-   ],
-   "open": [
-    "curious"
-   ],
-   "close": [
-    "plush"
-   ]
-  },
-  {
-   "clip": "nongmor-93fad7593c",
-   "layouts": [
-    "list",
-    "word",
-    "word"
-   ],
-   "icons": [],
-   "custom": [
-    "custom:dish-cables"
-   ],
-   "open": [
-    "point-side"
-   ],
-   "close": [
-    "point-down"
-   ]
-  },
-  {
-   "clip": "nongmor-554b007eec",
-   "layouts": [
-    "number",
-    "list"
-   ],
-   "icons": [
-    "love",
-    "bell",
-    "cat"
-   ],
-   "custom": [],
-   "open": [
-    "idea"
-   ],
-   "close": [
-    "plush"
-   ]
-  },
-  {
    "clip": "nongmor-3a051364e8",
    "layouts": [
     "icon",
@@ -299,6 +116,296 @@
    ],
    "open": [
     "peek"
+   ],
+   "close": [
+    "plush"
+   ]
+  },
+  {
+   "clip": "nongmor-bf9cd9fcf5",
+   "layouts": [
+    "list",
+    "list",
+    "quote",
+    "map",
+    "timeline",
+    "icons",
+    "icons",
+    "cross",
+    "compare",
+    "cross",
+    "question",
+    "icons"
+   ],
+   "icons": [
+    "house",
+    "mountain",
+    "house",
+    "family",
+    "love",
+    "bell"
+   ],
+   "custom": [
+    "custom:bedouin-homes",
+    "custom:sand-wind-wall",
+    "custom:uneven-sand-house",
+    "custom:relocation-1999"
+   ],
+   "open": [
+    "curious"
+   ],
+   "close": [
+    "plush"
+   ]
+  },
+  {
+   "clip": "nongmor-474b99b7d6",
+   "layouts": [
+    "word",
+    "icon",
+    "icon",
+    "list",
+    "map",
+    "arrow",
+    "burst",
+    "map",
+    "icons"
+   ],
+   "icons": [
+    "fish",
+    "flask",
+    "love",
+    "bell"
+   ],
+   "custom": [
+    "custom:white-seed-melon",
+    "custom:shield-crack"
+   ],
+   "open": [
+    "point-side"
+   ],
+   "close": [
+    "point-down"
+   ]
+  },
+  {
+   "clip": "nongmor-615862dc6a",
+   "layouts": [
+    "map",
+    "number",
+    "icon",
+    "word",
+    "number",
+    "icons",
+    "layers",
+    "burst",
+    "list",
+    "warning",
+    "icon",
+    "icons"
+   ],
+   "icons": [
+    "snow",
+    "cake",
+    "earth",
+    "sun",
+    "love",
+    "bell"
+   ],
+   "custom": [],
+   "open": [
+    "confused"
+   ],
+   "close": [
+    "hope"
+   ]
+  },
+  {
+   "clip": "nongmor-8602925ada",
+   "layouts": [
+    "list",
+    "list",
+    "cross",
+    "equation",
+    "body",
+    "icons",
+    "icons",
+    "compare",
+    "body",
+    "compare",
+    "timeline",
+    "calendar",
+    "equation",
+    "list",
+    "question",
+    "icons"
+   ],
+   "icons": [
+    "mouth",
+    "hand",
+    "bread",
+    "ear",
+    "person",
+    "sun",
+    "ear",
+    "brain",
+    "love",
+    "bell"
+   ],
+   "custom": [
+    "custom:whistled-syllables"
+   ],
+   "open": [
+    "megaphone"
+   ],
+   "close": [
+    "plush"
+   ]
+  },
+  {
+   "clip": "nongmor-456626bc29",
+   "layouts": [
+    "number",
+    "list",
+    "list",
+    "warning",
+    "icon",
+    "target",
+    "word",
+    "scene"
+   ],
+   "icons": [
+    "heart",
+    "คน"
+   ],
+   "custom": [
+    "custom:black-sea-village"
+   ],
+   "open": [
+    "gasp"
+   ],
+   "close": [
+    "heart"
+   ]
+  },
+  {
+   "clip": "nongmor-ccbf3472b2",
+   "layouts": [
+    "list",
+    "map",
+    "number",
+    "word",
+    "percent",
+    "list",
+    "number",
+    "icon",
+    "word",
+    "icons"
+   ],
+   "icons": [
+    "question",
+    "love",
+    "bell",
+    "cat"
+   ],
+   "custom": [],
+   "open": [
+    "magnify"
+   ],
+   "close": [
+    "lightstick"
+   ]
+  },
+  {
+   "clip": "nongmor-d35e65f431",
+   "layouts": [
+    "list",
+    "icon",
+    "icons",
+    "number",
+    "path",
+    "equation",
+    "icons"
+   ],
+   "icons": [
+    "phone",
+    "magnifier",
+    "hand",
+    "love",
+    "bell"
+   ],
+   "custom": [
+    "custom:butterfly-rest"
+   ],
+   "open": [
+    "curious"
+   ],
+   "close": [
+    "plush"
+   ]
+  },
+  {
+   "clip": "nongmor-92c8dbef44",
+   "layouts": [
+    "arrow",
+    "icon",
+    "word",
+    "icon",
+    "arrow",
+    "map",
+    "list",
+    "icons",
+    "list",
+    "icons"
+   ],
+   "icons": [
+    "book",
+    "camera",
+    "crowd",
+    "flag",
+    "love",
+    "bell"
+   ],
+   "custom": [
+    "custom:chained-briefcase"
+   ],
+   "open": [
+    "peek"
+   ],
+   "close": [
+    "plush"
+   ]
+  },
+  {
+   "clip": "nongmor-38c244b336",
+   "layouts": [
+    "question",
+    "arrow",
+    "number",
+    "list",
+    "icons",
+    "list",
+    "cross",
+    "number",
+    "word",
+    "icons",
+    "mindmap",
+    "equation",
+    "list"
+   ],
+   "icons": [
+    "lungs",
+    "gas",
+    "tube",
+    "magnifier"
+   ],
+   "custom": [
+    "custom:birds_insects_gone",
+    "custom:gas_sampling_flask",
+    "custom:black-sea-village"
+   ],
+   "open": [
+    "shocked"
    ],
    "close": [
     "plush"
