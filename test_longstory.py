@@ -42,19 +42,80 @@ class Styles(unittest.TestCase):
 
 
 class Brainrot(unittest.TestCase):
-    def test_prompt_formats_with_every_flavor(self):
-        for flavor in longstory.FLAVORS:
-            text = longstory.BRAIN_PROMPT.format(seconds=45, chars=540, idea="-", used="-", scenes=6, outro="o", flavor=flavor,
-                                                 moods="m", look="สติ๊กแมน")
-            self.assertIn(flavor, text)
+    def test_prompt_formats_with_every_joke_format(self):
+        for name, what, how in longstory.JOKE_FORMATS.values():
+            text = longstory.BRAIN_PROMPT.format(seconds=45, chars=540, idea="- มุก: ตบ", used="-", scenes=6, outro="o", flavor=how,
+                                                 moods="m", look="สติ๊กแมน", cast="-")
+            self.assertIn(how, text)
+            self.assertIn("- มุก: ตบ", text)
             self.assertIn('"characters"', text)  # ใช้ส่วนท้ายเดียวกับเรื่องยาว clean_plan อ่านได้
+            longstory.JOKE_HUNT_PROMPT.format(what=what, used="-", idea="-")
 
-    def test_write_plan_marks_vertical(self):
+    def test_write_plan_hunts_jokes_on_web_first(self):
+        hunt = {"items": [{"title": "ห่าน", "content": "ห่านเดินเข้าธนาคาร...", "source": "https://example.com/a", "score": 9},
+                          {"title": "ว่าง", "content": " "}]}
         reply = {"title": "ไข่เจียวอยากเป็นดารา", "scenes": [scene(["หนึ่ง"])] * 5}
-        with tempfile.TemporaryDirectory() as d, patch.object(longstory, "ask_ai", return_value=reply) as ask:
+        with tempfile.TemporaryDirectory() as d, patch.object(longstory, "ask_ai", side_effect=[hunt, reply]) as ask, \
+             patch.object(longstory.random, "choice", return_value="news"):
             plan = longstory.write_plan(Path(d), "", 45, "auto", print, kind="brainrot")
         self.assertTrue(plan["vertical"])
-        self.assertIn("ถอดสมอง", ask.call_args[0][0])
+        self.assertTrue(ask.call_args_list[0].kwargs["web"])  # ขั้นแรกค้นเว็บ
+        self.assertIn("ห่านเดินเข้าธนาคาร", ask.call_args_list[1][0][0])  # มุกจริงเข้าไปในคำสั่งเขียนบท
+        self.assertEqual(plan["sources"], ["https://example.com/a"])
+        self.assertEqual(ask.call_count, 2)  # ไม่มีบรรณาธิการเขียนทับ
+
+    def test_no_jokes_found_stops(self):
+        with patch.object(longstory, "ask_ai", return_value={"items": []}), self.assertRaises(RuntimeError):
+            longstory.hunt_jokes("", "-", "auto", print)
+
+
+class Comedy(unittest.TestCase):
+    def test_caption_chunks_short_and_complete(self):
+        line = "มะนาวสวมนวมจากถุงพลาสติก แล้วท้าชกตู้เย็นกลางดึกเลยค่ะ"
+        chunks = longstory.caption_chunks(line)
+        self.assertEqual("".join(chunks).replace(" ", ""), line.replace(" ", ""))
+        self.assertGreater(len(chunks), 1)
+        long = "เป็ดบุ๊คร้องคาราโอเกะจบเพลงทั้งที่ไม่มีปากค่ะ"  # ไม่มีเว้นวรรค (คลิปรีโมต: ซับล้นจอ)
+        parts = longstory.caption_chunks(long)
+        self.assertEqual("".join(parts), long)
+        self.assertTrue(all(len(p) <= longstory.CAPTION_MAX + 3 for p in parts), parts)
+        self.assertFalse(any(p[0] in "ัิีึืุู็่้๊๋์" for p in parts))
+
+    def test_captions_punch_line_yellow_and_timed(self):
+        ass = longstory.captions([(0, 2, "หนึ่ง สอง", False), (3, 5, "มุกตบ", True)])
+        rows = [r for r in ass.splitlines() if r.startswith("Dialogue")]
+        self.assertTrue(rows[0].startswith("Dialogue: 0,0:00:00.00,"))
+        self.assertIn("E5FF", rows[-1])  # ประโยคมุกสีเหลือง
+        self.assertNotIn("E5FF", rows[0])
+
+    def test_punch_up_falls_back_and_keeps_images(self):
+        plan = longstory.clean_plan({"title": "x", "characters": [{"id": "lemon", "look": "a lemon"}],
+                                     "scenes": [scene(["มุก"], cast=["lemon"])] * 4})
+        with patch.object(longstory, "ask_ai", side_effect=RuntimeError("quota")):
+            self.assertIs(longstory.punch_up(plan, "auto", print), plan)
+        better = {"scores": [5, 8, 4, 9], "scenes": [{**scene(["ฮาขึ้น"], cast=["lemon"]), "punch": "badum"}] * 4}
+        with patch.object(longstory, "ask_ai", return_value=better):
+            got = longstory.punch_up(plan, "auto", print)
+        self.assertEqual(got["scenes"][0]["lines"], ["ฮาขึ้น"])
+        self.assertEqual(got["scenes"][0]["punch"], "badum")
+        self.assertEqual(got["characters"], plan["characters"])
+        with patch.object(longstory, "ask_ai", return_value=better):  # เกลาแล้วยาวเกิน = ใช้บทเดิม
+            self.assertIs(longstory.punch_up(plan, "auto", print, limit=5), plan)
+
+    def test_codex_quota_message(self):
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d)
+            fake = type("P", (), {"poll": lambda self: 0})()
+            with patch.object(longstory.subprocess, "Popen", return_value=fake):
+                (folder / "codex-0.log").write_text("x", encoding="utf-8")
+                orig = Path.open
+                def opener(self, mode="r", *a, **k):  # Popen ไม่ได้รันจริง: เขียน log แบบโควตาหมดไว้ก่อน
+                    f = orig(self, mode, *a, **k)
+                    if "w" in mode and self.name == "codex-0.log":
+                        f.write("ERROR: You've hit your usage limit. try again at 11:32 PM.\n")
+                    return f
+                with patch.object(Path, "open", opener), self.assertRaisesRegex(RuntimeError, "11:32 PM"):
+                    longstory.codex_batches(folder, [("01.png", "x")], [], "intro", print, workers=1, timeout=1)
 
 
 class Acts(unittest.TestCase):
@@ -96,9 +157,9 @@ class CutRender(unittest.TestCase):
             song = work / "song.m4a"  # แทนเพลงจริง ไม่ต้องโหลดจากเน็ตตอนเทสต์
             run([FFMPEG, "-y", "-v", "error", "-f", "lavfi", "-i", "sine=f=220:d=3", "-c:a", "aac", str(song)])
             plan = {"title": "ทดสอบ", "scenes": [
-                {"voices": ["a.mp3"], "mood": "everyday", "fx": ""},
-                {"voices": ["a.mp3", "a.mp3"], "mood": "sad", "fx": "meow"},
-                {"voices": ["a.mp3"], "mood": "sad", "fx": "knock"}]}
+                {"voices": ["a.mp3"], "mood": "everyday", "fx": "", "lines": ["หนึ่ง"]},
+                {"voices": ["a.mp3", "a.mp3"], "mood": "sad", "fx": "meow", "lines": ["สอง", "สาม"]},
+                {"voices": ["a.mp3"], "mood": "sad", "fx": "knock", "lines": ["สี่"]}]}
             (work / "img" / "02.png").unlink()  # ภาพขาด = ใช้ภาพฉากก่อนหน้า
             with patch.object(longstory, "track", return_value=(song, -3.0)), patch.object(longstory, "MIN_ACT", 1):
                 clip, used = longstory.cut(work, plan, print, None)
@@ -108,13 +169,17 @@ class CutRender(unittest.TestCase):
             self.assertEqual(used[1], ["fx-knock", "fx-meow"])
             self.assertEqual(len(longstory.credits(used)), 2)  # เพลงบรรทัดเดียว + เสียงประกอบบรรทัดเดียว (แคปชัน TikTok จำกัดความยาว)
             self.assertIn("Kevin MacLeod", longstory.credits(used)[0])
-            plan["vertical"] = True  # ถอดสมอง = แนวตั้ง
+            plan["vertical"] = True  # ถอดสมอง = แนวตั้ง + ซูมกระแทก + เสียงหลังมุก + ซับ
+            plan["scenes"][1]["punch"] = "badum"
             (work / "cut").rename(work / "cut-old")
             with patch.object(longstory, "track", return_value=(song, -3.0)):
-                clip, _ = longstory.cut(work, plan, print, None)
+                clip, used = longstory.cut(work, plan, print, None)
             info = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
                                    "-of", "csv=p=0", str(clip)], capture_output=True, text=True).stdout.strip()
             self.assertEqual(info, "1080,1920")
+            self.assertIn("fx-badum", used[1])
+            self.assertIn("สาม", (work / "cut" / "subs.ass").read_text(encoding="utf-8"))
+            self.assertIn("Bah-dum", longstory.credits(used)[1])
 
 
 if __name__ == "__main__":

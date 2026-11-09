@@ -1,6 +1,6 @@
 # /// script
 # requires-python = "==3.12.*"
-# dependencies = ["gradio>=6", "psutil==7.2.2", "google-api-python-client==2.201.0", "google-auth-oauthlib==1.5.0", "mlx-audio==0.5.2; sys_platform == 'darwin'", "torch==2.8.0; sys_platform == 'win32'", "torchaudio==2.8.0; sys_platform == 'win32'", "transformers==5.5.0; sys_platform == 'win32'", "bitsandbytes; sys_platform == 'win32'", "accelerate; sys_platform == 'win32'", "soundfile; sys_platform == 'win32'", "omnivoice; sys_platform == 'win32'", "torch; sys_platform != 'win32'", "faster-whisper>=1.1", "mflux>=0.23; sys_platform == 'darwin'", "pillow<13"]
+# dependencies = ["gradio>=6", "psutil==7.2.2", "google-api-python-client==2.201.0", "google-auth-oauthlib==1.5.0", "mlx-audio==0.5.2; sys_platform == 'darwin'", "torch==2.8.0; sys_platform == 'win32'", "torchaudio==2.8.0; sys_platform == 'win32'", "transformers==5.5.0; sys_platform == 'win32'", "bitsandbytes; sys_platform == 'win32'", "accelerate; sys_platform == 'win32'", "soundfile; sys_platform == 'win32'", "omnivoice; sys_platform == 'win32'", "torch; sys_platform != 'win32'", "faster-whisper>=1.1", "pythainlp>=5", "mflux>=0.23; sys_platform == 'darwin'", "pillow<13"]
 # [[tool.uv.index]]
 # name = "pytorch-cu128"  # การ์ดจอ RTX 50 ต้องใช้ CUDA 12.8
 # url = "https://download.pytorch.org/whl/cu128"
@@ -498,11 +498,11 @@ with gr.Blocks(title="สตูดิโอคลิป · น้องหมอ
                                         'AI เลือกเพลงตามอารมณ์ของแต่ละฉาก (9 อารมณ์ เพลง Kevin MacLeod) + เสียงประกอบ · ไม่ตั้งเวลาโพสต์ให้ ดูคลิปก่อนแล้วกดโพสต์เองในคลังคลิป</p>')
                             long_tabs.append((long_btn, partial(go_long, style=long_style), [long_idea]))
                         with gr.Tab("ถอดสมอง"):  # ผู้ใช้ 2026-11-09: ตลกไร้สาระ ไม่ต้องมีเหตุผล เรื่อยเปื่อย
-                            brain_idea = gr.Textbox(label="ไอเดียมั่วๆ", lines=2,
-                                                    info="เว้นว่างได้ AI จะสุ่มแนวเอง: เรื่องเล่าไร้สาระ / ถ้า...จะเกิดอะไรขึ้น / ตัวละครประหลาด / น้องหมอบ่นเรื่อยเปื่อย",
-                                                    placeholder="เช่น ไข่เจียวอยากเป็นดาราเกาหลี, ถ้าหมาได้เป็นพนักงานเซเว่น")
+                            brain_idea = gr.Textbox(label="หัวข้อมุกที่อยากได้", lines=2,
+                                                    info="เว้นว่างได้ AI จะค้นหามุกจริงจากเน็ตเอง สุ่ม 1 ใน 3 แบบ: มุกตลกที่คนแชร์เยอะ / ข่าวแปลกจริงที่ตลก / เรื่องฮาจากกระทู้และโซเชียล",
+                                                    placeholder="เช่น มุกเสี่ยวเรื่องอาหาร, ข่าวแปลกเกี่ยวกับสัตว์")
                             brain_btn = gr.Button("ถอดสมองเลย", variant="primary", size="lg")
-                            gr.HTML('<p class="hint">คลิปสั้นแนวตั้ง 9:16 ราว 45 วินาที มุกถี่ ภาพเปลี่ยนเร็ว · ภาพสติ๊กแมนวาดด้วย Codex · เสียงน้องหมอ (ใช้เครดิต ElevenLabs) · '
+                            gr.HTML('<p class="hint">คลิปสั้นแนวตั้ง 9:16 ราว 45 วินาที · มุกจริงที่ค้นจากเน็ต (ใส่ที่มาในไฟล์ .txt) · ภาพสติ๊กแมนวาดด้วย Codex · เสียงน้องหมอ (ใช้เครดิต ElevenLabs) · '
                                     'AI เลือกเพลงตามอารมณ์แต่ละฉาก · ไม่ตั้งเวลาโพสต์ให้ ดูคลิปก่อนแล้วกดโพสต์เองในคลังคลิป (YouTube เลือก Shorts)</p>')
                         long_tabs.append((brain_btn, partial(go_long, kind="brainrot"), [brain_idea]))
                         with gr.Tab("มีมแมว"):

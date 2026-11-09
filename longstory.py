@@ -54,8 +54,16 @@ OLD_MOODS = {"warm": "touching"}  # บทที่เขียนก่อน�
 MUSIC = AUDIO / "music"  # แคชเพลงที่โหลดแล้ว (.gitignore)
 PIECES = "https://incompetech.com/music/royalty-free/pieces.json"
 MUSIC_LEVEL = -24  # ความดังเฉลี่ยของเพลงตอนไม่มีคนพูด (เสียงพากย์ ~-21) ผู้ใช้ว่าเดิม (-29) เบาจนแทบไม่ได้ยิน
+BRAIN_MUSIC_DB = -4  # ถอดสมอง: ผู้ใช้ว่าเพลง "ดังไปหน่อย" (2026-11-10) เสียงน้องหมอแบบตื่นเต้น + เสียงหลังมุกแน่นอยู่แล้ว
 MIN_ACT = 12  # ช่วงเพลงสั้นกว่านี้รวมกับช่วงก่อนหน้า กันเพลงสลับถี่ (20 กว้างไป: ฉากละ 15-20 วิ ฉากเศร้าฉากเดียวโดนเพลงตลกฉากก่อนกลืน)
-FX = {"meow": ("fx-meow", 0.5, -8), "knock": ("fx-knock", 0.5, -4), "siren": ("fx-siren", 0.3, 0), "thunder": ("fx-thunder", 0, -2)}
+FX = {"meow": ("fx-meow", 0.5, -8), "knock": ("fx-knock", 0.5, -4), "siren": ("fx-siren", 0.3, 0), "thunder": ("fx-thunder", 0, -2),
+      # เสียงหลังปล่อยมุก (ถอดสมอง 2026-11-09: ผู้ใช้ว่าไม่มีเสียงตอนปล่อยมุก ฟังแป้ก) วางตอนจบประโยคมุกของฉาก
+      "badum": ("fx-badum", 0, -4), "hit": ("fx-hit", 0, 6), "crickets": ("fx-crickets", 0, -10), "gong": ("fx-gong", 0, -6),
+      "boing": ("fx-boing", 0, -3)}
+PUNCH_FX = ("badum", "hit", "crickets", "gong", "boing")
+PUNCH_TAIL = 1.4  # ฉากที่มีเสียงหลังมุก ค้างภาพต่ออีกนิดให้เสียงมุกได้เล่น
+# เสียงน้องหมอโหมดถอดสมอง: ออกอารมณ์ ตื่นเต้น เร็วขึ้น (ผู้ใช้ว่าเดิมเนือยเหมือนอ่านนิทาน)
+HYPE_VOICE = {"stability": 0.3, "similarity_boost": 0.75, "style": 0.55, "speed": 1.12}
 
 # ลายภาพ 2 แบบ (ผู้ใช้ 2026-11-09: "มีสองโหมด คือรูปการ์ตูนแบบนี้ (แมวส้ม) กับสติ๊กแมน") ชื่อไทย, ภาพต้นแบบลายเส้น, คำสั่งลายภาพ
 STYLES = {
@@ -98,22 +106,77 @@ PLAN_PROMPT = """เขียนบทคลิปเรื่องยาวแ
  "scenes": [{{"image": "", "cast": [], "mood": "everyday", "fx": "", "lines": [""]}}]}}""")
 
 # โหมด "ถอดสมอง" (ผู้ใช้ 2026-11-09): คลิปสั้นแนวตั้ง ตลกไร้สาระ ไม่ต้องมีเหตุผล เรื่อยเปื่อย สุ่มแนวทีละคลิป
-FLAVORS = ["เรื่องเล่าไร้สาระ: ตัวละครธรรมดาๆ (สัตว์ ของใช้ในบ้าน อาหาร) มีความฝันหรือปัญหาบ้าๆ แล้วเรื่องบานปลายมั่วไปเรื่อย จบหักมุมแบบไม่มีเหตุผล",
-           "ถ้า...จะเกิดอะไรขึ้น แบบมั่ว: ตั้งคำถามบ้าๆ (เช่น ถ้าแมวได้เป็นเจ้านาย ถ้าข้าวเหนียวพูดได้) แล้วตอบแบบไม่มีเหตุผลแต่มั่นใจมาก ไล่เป็นขั้นๆ ยิ่งไปยิ่งมั่ว",
-           "ตัวละครประหลาด: คิดตัวละครใหม่ที่ผสมสิ่งของกับสัตว์ ตั้งชื่อไทยแปลกๆ ติดหู แล้วเล่าประวัติ พลังพิเศษ และวีรกรรมไร้สาระของมันแบบจริงจังสุดๆ (ห้ามลอกตัวละครที่มีอยู่แล้ว)",
-           "น้องหมอบ่นเรื่อยเปื่อย: น้องหมอเล่าเรื่องเล็กๆ ในชีวิตประจำวันแล้วคิดฟุ้งออกทะเลไปเรื่อยๆ จากเรื่องหนึ่งไปอีกเรื่องแบบไม่เกี่ยวกัน จบแบบลืมไปแล้วว่าเริ่มจากอะไร"]
+# ถอดสมอง: หามุกจริงจากเน็ต (ผู้ใช้ 2026-11-10: "มุกไม่ฮาเลย ออกไปหามุกเองในเน็ตเถอะ" มุกที่ AI แต่งเองแป้กทุกรอบ)
+# รูปแบบละคลิป สุ่มสลับ: ชื่อ, สั่งค้นอะไร, เล่ายังไง
+JOKE_FORMATS = {
+    "jokes": ("มุกตลกไทยที่คนแชร์กันเยอะ",
+              "มุกตลกไทยที่คนแชร์ต่อกันเยอะจริงในโซเชียล/เว็บรวมมุก (มุกเสี่ยว มุกพ่อ คำผวน ถามกวนตอบกวน ทายปัญหากวนๆ) ที่คนขำจริง",
+              "ปล่อยมุกติดกันเร็วๆ 4-6 มุก น้องหมอถามหรือปูแล้วเฉลยมุกตบ ภาพละมุก"),
+    "news": ("ข่าวแปลกจริงที่ตลก",
+             "ข่าวแปลกที่เกิดขึ้นจริงและตลก จากทั่วโลกหรือไทย (สำนักข่าวที่เชื่อถือได้) ไม่ใช่ข่าวเศร้า ไม่มีคนเจ็บหนัก ไม่ล้อเหยื่อ",
+             "เล่าข่าวเดียวแบบหน้าตาย จริงจังเหมือนอ่านข่าวใหญ่ ไล่รายละเอียดที่แปลกทีละจุด จบด้วยจุดที่ฮาที่สุดของข่าว ห้ามแต่งเพิ่มจากข่าวจริง"),
+    "posts": ("เรื่องฮาจากกระทู้และโซเชียล",
+              "เรื่องเล่าฮาๆ ที่คนโพสต์แล้วมีคนกดไลก์/แชร์เยอะ (พันทิป Reddit X เพจรวมเรื่องฮา) เช่น เรื่องเปิ่นในชีวิตจริง เหตุการณ์บังเอิญสุดๆ",
+              "เล่าเรื่องเดียวใหม่ด้วยคำของน้องหมอ ไม่ระบุชื่อหรือข้อมูลของเจ้าของโพสต์ คงมุกตบเดิมไว้"),
+}
+JOKE_HUNT_PROMPT = """ค้นเว็บหา{what}
+- ค้นเว็บจริง 3-5 ครั้ง ทั้งภาษาไทยและภาษาอังกฤษ อ่านหลายแหล่ง เลือกเฉพาะที่ฮาจริงๆ สำหรับคนไทย (คนแชร์/กดไลก์เยอะ) ไม่ใช่มุกที่ AI แต่งเอง
+- ไม่ซ้ำเรื่องเหล่านี้: {used}
+- หัวข้อที่ผู้ใช้อยากได้ (ถ้ามี): {idea}
+- ห้ามมุกหยาบโลน เหยียดเพศ ศาสนา ชาติพันธุ์ ปมด้อย การเมือง หรือล้อคนจริงที่ไม่ใช่บุคคลสาธารณะ
+ตอบเป็น JSON อย่างเดียว: {{"items": [{{"title": "ชื่อสั้นๆ", "content": "เนื้อหาครบทั้งมุก/เรื่อง รวมมุกตบ เป็นภาษาไทย",
+ "source": "ลิงก์ที่มา", "score": ความฮา 1-10}}]}} 5-8 รายการ เรียงจากฮาสุด"""
+
+
+def hunt_jokes(idea, used, ai, log):
+    """หามุกจริงจากเน็ต คืน (รูปแบบ, วัตถุดิบมุกเป็นข้อความ, ลิงก์ที่มา) หาไม่ได้ = โยน RuntimeError (ไม่ย้อนไปให้ AI แต่งมุกเองเพราะแป้ก)"""
+    key = random.choice(list(JOKE_FORMATS))
+    name, what, _ = JOKE_FORMATS[key]
+    log(f"ค้นหามุกจากเน็ต: {name}...")
+    items = ask_ai(JOKE_HUNT_PROMPT.format(what=what, used=used, idea=idea or "-"), ai, web=True, log=log).get("items") or []
+    items = [i for i in items if str(i.get("content") or "").strip()]
+    items.sort(key=lambda i: -float(i.get("score") or 0) if str(i.get("score") or "").replace(".", "", 1).isdigit() else 0)
+    if not items:
+        raise RuntimeError(f"ค้นหามุกจากเน็ตไม่เจอ ({name}) ลองกดใหม่อีกครั้ง")
+    picked = items[:5] if key == "jokes" else items[:1]  # มุกสั้นใช้หลายมุก เรื่อง/ข่าวใช้เรื่องเดียวที่ฮาสุด
+    log("ได้มุกจากเน็ต: " + " · ".join(str(i.get("title") or "")[:40] for i in picked))
+    material = "\n".join(f"- {i.get('title', '')}: {i['content']}" for i in picked)
+    return key, material, [str(i["source"]) for i in picked if str(i.get("source") or "").startswith("http")]
+
+
 BRAIN_PROMPT = """เขียนบทคลิปสั้นแนวตั้ง (TikTok/Shorts) ภาษาไทย ยาวประมาณ {seconds} วินาที (บทพากย์รวมประมาณ {chars} ตัวอักษร) ภาพประกอบเป็นการ์ตูนสติ๊กแมน
 แนว "ถอดสมอง": ตลก ไร้สาระ ไม่ต้องมีสาระ ไม่ต้องมีเหตุผล เรื่อยเปื่อย ดูแล้วขำ
 ผู้เล่าคือ "น้องหมอ" ตัวการ์ตูนประจำช่อง เป็นเด็กผู้หญิงหมอผมสีเงิน ใส่แว่น พูดลงท้าย ค่ะ/คะ/นะคะ
-แนวของคลิปนี้: {flavor}
-ไอเดีย: {idea}
+รูปแบบคลิปนี้: {flavor}
+วัตถุดิบมุกจากเน็ต (ของจริงที่คนขำมาแล้ว เล่าให้กระชับเป็นภาษาพูด ห้ามเปลี่ยนมุกตบ ห้ามแต่งมุกใหม่แทน):
+{idea}
 - ไม่ซ้ำเรื่องเหล่านี้: {used}
+- ห้ามใช้ตัวละครซ้ำกับคลิปก่อนๆ: {cast}
 - ประโยคแรกต้องดึงคนดูทันทีด้วยมุกหรือภาพที่แปลกที่สุด ห้ามทักทาย
-- มุกต้องถี่ ทุก 5-8 วินาทีมีเรื่องพลิกหรือมุกใหม่ เล่าต่อเนื่องให้ฟังรู้เรื่องแม้เนื้อหาจะมั่ว ตอนจบหักมุมแบบไม่มีเหตุผล
-- ภาษาวัยรุ่น เป็นกันเอง ไม่หยาบ ไม่ล้อปมด้อย เพศ ศาสนา การเมือง หรือคนจริง ไม่มีอีโมจิ ไม่มีตัวอังกฤษในบท เขียนตัวเลขเป็นคำ ใช้ "ล่ะ" ไม่ใช้ "ละ"
-- ฉากละ 1-2 ประโยคสั้นๆ จำนวนฉากประมาณ {scenes} ฉาก
+""" + (COMEDY_RULES := """วิธีทำให้ฮาจริง (คลิปก่อนผู้ใช้ว่า "เหมือนเล่นมุกแป้ก" เพราะแค่มั่วลอยๆ):
+- มุกมาจากรายละเอียดเฉพาะเจาะจงที่คาดไม่ถึง ไม่ใช่ "มั่วๆ" ลอยๆ (บอกให้เห็นภาพชัดว่าแปลกตรงไหน เพราะอะไร มากกว่าแค่ "สิ่งนี้พูดได้")
+- ทุกมุกมีโครง ปู แล้วตบ: ปูให้คนดูคาดอย่างหนึ่ง แล้วหักไปอีกอย่าง คำที่ทำให้ขำต้องอยู่ท้ายสุดของประโยค ห้ามมีอะไรต่อท้ายมุก
+- เล่าเรื่องไร้สาระด้วยท่าทีจริงจังสุดๆ เหมือนเล่าข่าวใหญ่ (ยิ่งจริงจังยิ่งฮา)
+- กฎสาม: สองอย่างแรกปกติ อย่างที่สามหลุดโลก
+- มุกต้องแรงขึ้นเรื่อยๆ ฉากก่อนจบต้องฮาสุด และวนกลับไปเล่นมุกจากฉากแรก (callback)
+- ห้ามอธิบายมุก ห้ามบอกคนดูว่าตลกหรือมั่ว (ห้ามคำว่า "มั่วมาก" "ตลกไหม" "เรื่องนี้ไร้สาระ")
+- มุกต้องถี่ ทุก 5-8 วินาทีมีเรื่องพลิกหรือมุกใหม่ เล่าต่อเนื่องให้ฟังรู้เรื่อง
+- ภาษาวัยรุ่นไทยแบบที่เล่นกันในโซเชียล (เช่น "คือแบบ" "พีคคือ" "เอ๊ะ" "ตึงมาก") ใส่พอดีๆ ไม่ยัดทุกประโยค
+- ไม่หยาบ ไม่ล้อปมด้อย เพศ ศาสนา การเมือง หรือคนจริง ไม่มีอีโมจิ ไม่มีตัวอังกฤษในบท เขียนตัวเลขเป็นคำ ใช้ "ล่ะ" ไม่ใช้ "ละ"
+- ทุกฉากที่ปล่อยมุกใส่ "punch" = เสียงหลังจบประโยคมุก: badum (มุกตบแบบกลองบา-ดุม), crickets (มุกแป้กแบบตั้งใจ เงียบกริบ),
+  boing (ล้ม เด้ง โดนฟาด), hit (เปิดเผยเรื่องช็อก), gong (ประกาศผลยิ่งใหญ่) ฉากไม่มีมุกใส่ "" (อย่าใส่ติดกันทุกฉาก)
+""") + """- ฉากละ 1-2 ประโยคสั้นๆ จำนวนฉากประมาณ {scenes} ฉาก
 - ประโยคสุดท้าย: {outro} ลงท้ายอ้อนๆ มีหางเสียง
 """ + PLAN_TAIL
+
+# บรรณาธิการตลก: AI อีกรอบให้คะแนนความฮาทีละฉากแล้วเขียนมุกที่แป้กใหม่ (ผู้ใช้ว่าคลิปแรกมุกแป้ก)
+PUNCHUP_PROMPT = """คุณคือนักเขียนมุกตลกมือฉมังของรายการตลกไทย อ่านบทคลิปสั้นแนวถอดสมองด้านล่าง (JSON)
+ให้คะแนนความฮาของแต่ละฉาก 1-10 แบบโหดๆ ฉากไหนต่ำกว่า 7 เขียน "lines" ใหม่ให้ฮาขึ้นจริง (ไม่ใช่แค่ใส่คำว่าตลก) ตามหลักนี้:
+""" + COMEDY_RULES + """ห้ามเปลี่ยน "characters" ห้ามเปลี่ยน "image" "cast" ของฉาก (ภาพจะวาดตามนี้) ปรับ "punch" ได้ จำนวนฉากเท่าเดิม
+ห้ามยาวขึ้น: ฉากละ 1-2 ประโยคสั้นๆ บทรวมทุกฉากไม่เกิน {limit} ตัวอักษร (มุกสั้นฮากว่ามุกยาว ตัดคำฟุ่มเฟือยทิ้ง)
+ประโยคสุดท้ายที่ขอค่าอาหารแมวต้องคงไว้
+ตอบเป็น JSON อย่างเดียว รูปแบบเดิมทั้งก้อน เพิ่ม "scores": [คะแนนเดิมทีละฉาก]:
+{plan}"""
 
 
 def clean_plan(plan):
@@ -128,13 +191,14 @@ def clean_plan(plan):
     scenes = []
     for s in plan.get("scenes") or []:
         lines = [no_emoji(str(x)).strip() for x in s.get("lines") or [] if str(x).strip()]
-        if not lines or not str(s.get("image", "")).strip():
+        if not lines or not str(s.get("image") or s.get("picture") or "").strip():
             continue
         cast = [x for x in (re.sub(r"[^a-z0-9]", "", str(x).lower()) for x in s.get("cast") or []) if x in ids]
         mood = OLD_MOODS.get(s.get("mood"), s.get("mood"))
         mood = mood if mood in MOODS else (scenes[-1]["mood"] if scenes else "everyday")
-        scenes.append({"picture": str(s["image"]).strip(), "cast": cast, "mood": mood,
-                       "fx": s.get("fx") if s.get("fx") in FX else "", "lines": lines})
+        scenes.append({"picture": str(s.get("image") or s.get("picture")).strip(), "cast": cast, "mood": mood,
+                       "fx": s.get("fx") if s.get("fx") in FX else "", "lines": lines,
+                       "punch": s.get("punch") if s.get("punch") in PUNCH_FX else ""})
     if not title or len(scenes) < 4:
         raise RuntimeError(f"บทจาก AI ใช้ไม่ได้ (ชื่อ: {title or '-'} · {len(scenes)} ฉาก)")
     if not nongmor.OUTRO.search(" ".join(scenes[-1]["lines"])):  # ทุกคลิปต้องขอค่าอาหารแมว (ผู้ใช้สั่ง)
@@ -144,6 +208,41 @@ def clean_plan(plan):
             "hashtags": tags.split() if isinstance(tags, str) else [str(t) for t in tags]}
 
 
+def punch_up(plan, ai, log, limit=10**6):
+    """บรรณาธิการตลกเกลามุกที่แป้ก พังหรือได้บทที่ใช้ไม่ได้/ยาวเกิน limit ตัวอักษร = ใช้บทเดิม (ไม่ทำให้งานล้ม)
+    (ครั้งแรกบรรณาธิการยืดบท 45 วิ เป็นฉากละ 3-4 ประโยค)"""
+    draft = {k: plan.get(k, "") for k in ("title", "description", "hashtags", "characters")}
+    draft["scenes"] = [{"image": s["picture"], "cast": s["cast"], "mood": s["mood"], "fx": s["fx"], "punch": s["punch"],
+                        "lines": s["lines"]} for s in plan["scenes"]]
+    log("บรรณาธิการตลกให้คะแนนและเกลามุก...")
+    try:
+        got = ask_ai(PUNCHUP_PROMPT.format(plan=json.dumps(draft, ensure_ascii=False), limit=limit), ai, web=False, log=log)
+        scores = [float(x) for x in got.get("scores") or [] if str(x).replace(".", "", 1).isdigit()]
+        better = clean_plan({**draft, **{k: got[k] for k in ("title", "description", "hashtags", "scenes") if got.get(k)},
+                             "characters": draft["characters"]})
+    except Exception as e:
+        log(f"เกลามุกไม่สำเร็จ ({str(e)[:120]}) · ใช้บทเดิม")
+        return plan
+    size = sum(len(l) for s in better["scenes"] for l in s["lines"])
+    if size > limit * 1.15:
+        log(f"บทที่เกลาแล้วยาวเกิน ({size} ตัวอักษร เกิน {limit}) · ใช้บทเดิม")
+        return plan
+    if scores:
+        log(f"คะแนนความฮาเดิมเฉลี่ย {sum(scores) / len(scores):.1f}/10 · เขียนใหม่ {sum(s < 7 for s in scores)} ฉาก")
+    return {**plan, **better, "scores": scores}
+
+
+def past_cast(n=30):
+    """ชื่อตัวละครจากคลิปก่อนๆ (บทที่เก็บใน final/.longstory) ไว้บอก AI ให้เลี่ยง (คลิปตู้เย็นกับคลิปถุงเท้าได้ถุงเท้าข้างซ้ายซ้ำ)"""
+    names = []
+    for f in sorted(STEMS.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True):
+        try:
+            names += [c.get("name") or c.get("id") for c in json.loads(f.read_text(encoding="utf-8")).get("characters") or []]
+        except (OSError, ValueError):
+            continue
+    return ", ".join(dict.fromkeys(n for n in names if n))[:600] or "-"
+
+
 def write_plan(work, idea, seconds, ai, log, style="stick", kind="story"):
     path = work / "plan.json"
     if path.is_file():  # งานค้างจากรอบก่อน ใช้บทเดิม ไม่เสียเครดิตเขียนบท/เสียงซ้ำ
@@ -151,14 +250,18 @@ def write_plan(work, idea, seconds, ai, log, style="stick", kind="story"):
         return json.loads(path.read_text(encoding="utf-8"))
     used = ", ".join(nongmor.history_titles()[-40:]) or "-"
     brain = kind == "brainrot"
+    fmt, sources = "", []
+    if brain:  # มุกจริงจากเน็ตเป็นวัตถุดิบ (แทนให้ AI แต่งเอง)
+        fmt, idea, sources = hunt_jokes(idea, used, ai, log)
     prompt = (BRAIN_PROMPT if brain else PLAN_PROMPT).format(
         look="สติ๊กแมน" if style == "stick" else "ลายเส้นนิทาน", moods=", ".join(f"{k} ({v[0]})" for k, v in MOODS.items()),
         seconds=seconds, chars=seconds * CHARS_PER_SEC, idea=idea or "ไม่ได้ให้มา คิดเรื่องใหม่เอง", used=used,
         scenes=max(5 if brain else 6, round(seconds / (BRAIN_SCENE_SECONDS if brain else SCENE_SECONDS))),
-        outro=random_outro(), flavor=random.choice(FLAVORS))
-    log("เขียนบทถอดสมอง..." if brain else "เขียนบทเรื่องยาว...")
+        outro=random_outro(), flavor=JOKE_FORMATS[fmt][2] if brain else "", cast=past_cast())
+    log("เขียนบทจากมุกที่หามา..." if brain else "เขียนบทเรื่องยาว...")
     plan = clean_plan(ask_ai(prompt, ai, web=False, log=log))
-    plan["vertical"] = brain  # ถอดสมอง = คลิปสั้นแนวตั้ง 9:16
+    # ไม่ส่งให้บรรณาธิการตลกเขียนทับ: มุกจริงฮากว่ามุกที่ AI แต่งใหม่ (punch_up เก็บไว้เผื่อใช้กับบทที่ AI แต่งเอง)
+    plan.update(vertical=brain, sources=sources, joke_format=JOKE_FORMATS[fmt][0] if brain else "")  # ถอดสมอง = แนวตั้ง 9:16
     save_json(path, plan)
     return plan
 
@@ -209,10 +312,21 @@ def codex_batches(folder, jobs, refs, intro, log, workers=WORKERS, timeout=DRAW_
         if p.poll() is None:
             _kill(p)
         f.close()
-    return [n for n, _ in todo if not (folder / n).is_file()]
+    missing = [n for n, _ in todo if not (folder / n).is_file()]
+    if missing:  # โควตา Codex หมด: บอกตรงๆ ว่าลองใหม่ได้เมื่อไหร่ (งานค้างทำต่อได้ ไม่เสียบท/เสียงซ้ำ)
+        for k in range(len(procs)):
+            m = re.search(r"usage limit.*?try again at ([^.\n]+)", (folder / f"codex-{k}.log").read_text(encoding="utf-8", errors="replace"))
+            if m:
+                raise RuntimeError(f"โควตา Codex หมด วาดภาพไม่ได้ · ลองกดใหม่ได้ตอน {m.group(1).strip()} (งานนี้จะทำต่อจากเดิม)")
+    return missing
 
 
-def draw(work, plan, log, progress, style="stick"):
+def draw(work, plan, log, progress, style="stick", ai="auto"):
+    """ภาพทุกฉากวาดด้วย Codex เท่านั้น (ผู้ใช้ 2026-11-09: ภาพที่ Claude วาดเป็น SVG "กาก" ห้ามใช้) โควตาหมด = หยุดแล้วบอกเวลาลองใหม่"""
+    codex_draw(work, plan, log, progress, style)
+
+
+def codex_draw(work, plan, log, progress, style="stick"):
     """รูปหลักตัวละคร แล้วภาพทุกฉาก (ภาพที่วาดแล้วไม่วาดซ้ำ) style = stick | cartoon"""
     title, img = plan["title"], work / "img"
     _, style_ref, STYLE = STYLES[style]
@@ -252,11 +366,12 @@ def draw(work, plan, log, progress, style="stick"):
 def voices(work, plan, log, progress):
     (work / "voice").mkdir(exist_ok=True)
     flat = [(i, line) for i, s in enumerate(plan["scenes"]) for line in s["lines"]]
+    settings = HYPE_VOICE if plan.get("vertical") else None
     for k, (i, line) in enumerate(flat):
-        spoken = nongmor.tts_text(line)
+        spoken = nongmor.tts_text(line) + ("|hype" if settings else "")  # ค่าเสียงต่างกัน = ไฟล์คนละไฟล์
         path = work / "voice" / f"{hashlib.sha1(spoken.encode()).hexdigest()[:10]}.mp3"
         if not path.is_file():
-            nongmor.speak(line, path, prev=flat[k - 1][1] if k else "", nxt=flat[k + 1][1] if k + 1 < len(flat) else "")
+            nongmor.speak(line, path, settings, prev=flat[k - 1][1] if k else "", nxt=flat[k + 1][1] if k + 1 < len(flat) else "")
         plan["scenes"][i].setdefault("voices", []).append(path.name)
         report(progress, plan["title"], 55 + int(15 * (k + 1) / len(flat)), f"พากย์เสียงน้องหมอ {k + 1}/{len(flat)} ประโยค")
 
@@ -338,25 +453,36 @@ def mix_filter(parts, fx_list):
 def cut(work, plan, log, progress):
     tmp, scenes = work / "cut", plan["scenes"]
     tmp.mkdir(exist_ok=True)
-    parts, starts, durs, last_img = [], [], [], None
+    parts, starts, durs, last_img, subs = [], [], [], None, []
+    vertical = plan.get("vertical")
     for i, s in enumerate(scenes, 1):
+        # เวลาเริ่มของแต่ละประโยคในฉาก (ใช้วางซับ ซูมกระแทก และเสียงหลังมุก)
+        lens = [duration(work / "voice" / m) for m in s["voices"]]
+        offs = [sum(lens[:k]) + GAP * k for k in range(len(lens))]
+        s["talk"] = offs[-1] + lens[-1]  # จบประโยคสุดท้ายของฉาก = จังหวะเสียงหลังมุก
         wav = tmp / f"v{i:02d}.wav"
         ins = [a for m in s["voices"] for a in ("-i", str(work / "voice" / m))]
         chain = "".join(f"[{k}:a]aresample=44100,aformat=channel_layouts=stereo,apad=pad_dur={GAP}[a{k}];" for k in range(len(s["voices"])))
         run([FFMPEG, "-y", "-v", "error", *ins, "-filter_complex",
              chain + "".join(f"[a{k}]" for k in range(len(s["voices"]))) + f"concat=n={len(s['voices'])}:v=0:a=1[o]",
              "-map", "[o]", "-c:a", "pcm_s16le", str(wav)])
-        dur = duration(wav) + TAIL
+        dur = duration(wav) + (PUNCH_TAIL if s.get("punch") else TAIL)
         img = work / "img" / f"{i:02d}.png"
         img = img if img.is_file() else last_img
         if img is None:  # ฉากแรกไม่มีภาพ: ใช้ภาพแรกที่มี
             img = next(p for p in sorted((work / "img").glob("[0-9][0-9].png")))
         last_img, frames = img, int(dur * FPS)
         z = f"1+0.06*on/{frames}" if i % 2 else f"1.06-0.06*on/{frames}"  # ซูมเข้า/ออกสลับ (ขยาย 2 เท่าก่อน zoompan กันภาพสั่น)
-        w, h = (H, W) if plan.get("vertical") else (W, H)
+        if vertical and s.get("punch"):  # ซูมกระแทกตอนเริ่มประโยคมุก (ผู้ใช้ว่าภาพนิ่งเกินไป ไม่มีจังหวะ)
+            z = f"if(gte(on,{int(offs[-1] * FPS)}),1.22,1+0.03*on/{frames})"
+        w, h = (H, W) if vertical else (W, H)
+        fade = "" if vertical else f"fade=in:d=0.4,fade=out:st={dur - 0.4:.2f}:d=0.4,"  # คลิปสั้นตัดฉับ ไม่จางดำ
         vf = (f"[0:v]scale={w*2}:{h*2}:force_original_aspect_ratio=decrease,pad={w*2}:{h*2}:(ow-iw)/2:(oh-ih)/2:color=0xFBF8F2,"
               f"zoompan=z='{z}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d={frames}:s={w}x{h}:fps={FPS},"
-              f"fade=in:d=0.4,fade=out:st={dur - 0.4:.2f}:d=0.4,format=yuv420p[v]")
+              f"{fade}format=yuv420p[v]")
+        at = sum(durs)
+        subs += [(at + o, at + o + n, line, s.get("punch") and k == len(lens) - 1)
+                 for k, (o, n, line) in enumerate(zip(offs, lens, s["lines"]))]
         out = tmp / f"{i:02d}.mp4"
         run([FFMPEG, "-y", "-v", "error", "-loop", "1", "-i", str(img), "-i", str(wav), "-filter_complex", vf + ";[1:a]apad[a]",
              "-map", "[v]", "-map", "[a]", "-t", f"{dur:.2f}", "-c:v", "libx264", "-preset", "fast", "-crf", "20",
@@ -370,29 +496,85 @@ def cut(work, plan, log, progress):
     run([FFMPEG, "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(tmp / "list.txt"), "-c", "copy", str(story)])
     plan["starts"] = starts  # เก็บไว้ใส่เพลงใหม่ทีหลังจากไฟล์เสียงพากย์ล้วน
     clip = work / "recap.mp4"
-    return clip, score(story, clip, scenes, starts, seed=int(hashlib.sha1(work.name.encode()).hexdigest(), 16) % 97)
+    if vertical:  # คลิปสั้น: ซับตัวใหญ่เด้งทีละท่อน (ผู้ใช้ 2026-11-09)
+        (tmp / "subs.ass").write_text(captions(subs), encoding="utf-8")
+    return clip, score(story, clip, scenes, starts, seed=int(hashlib.sha1(work.name.encode()).hexdigest(), 16) % 97,
+                       subs=tmp / "subs.ass" if vertical else None, quieter=BRAIN_MUSIC_DB if vertical else 0)
 
 
-def score(story, clip, scenes, starts, seed=0):
-    """ใส่เพลงตามอารมณ์ + เสียงประกอบ ลงคลิปที่มีแต่เสียงพากย์ คืน (ชื่อเพลงที่ใช้, เสียงประกอบที่ใช้)"""
+CAPTION_MAX = 14  # ตัวอักษรต่อท่อนซับ (ตัวใหญ่บนจอแนวตั้ง)
+CAPTION_HEAD = ("[Script Info]\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 2\n\n[V4+ Styles]\n"
+                "Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, BorderStyle, Outline, Shadow, Alignment, MarginV\n"
+                "Style: Cap,Leelawadee UI,100,&H00FFFFFF,&H00000000,&H80000000,1,1,8,3,2,430\n\n[Events]\n"
+                "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n")
+
+
+def caption_chunks(text, limit=CAPTION_MAX):
+    """แบ่งประโยคเป็นท่อนสั้นตามคำ (ตัดคำไทยด้วย nongmor._thai_tokens) คำเดียวยาวเกินก็อยู่ท่อนเดียว"""
+    out = []
+    for word in nongmor._thai_tokens(re.sub(r"\[[^\]]*\]\s*", "", text).strip())[0]:
+        # คำยาวเกิน (ไม่มี pythainlp แล้วทั้งประโยคไม่เว้นวรรค = ซับล้นจอ) ตัดตามตัวอักษร สระ/วรรณยุกต์ติดตัวหน้าเสมอ
+        for tok in ["".join(p) for p in _groups(re.findall(r".[ัิ-ฺ็-๎]*", word), limit)]:
+            if out and len(out[-1]) + len(tok) <= limit:
+                out[-1] += tok
+            elif tok.strip():
+                out.append(tok.lstrip())
+    return [c.strip() for c in out if c.strip()]
+
+
+def _groups(chars, limit):
+    """แบ่งรายการตัวอักษร (รวมสระบน/ล่างแล้ว) เป็นก้อนละไม่เกิน limit ตัวอักษรจริง"""
+    out, size = [[]], 0
+    for ch in chars:
+        if size + len(ch) > limit and out[-1]:
+            out.append([])
+            size = 0
+        out[-1].append(ch)
+        size += len(ch)
+    return out
+
+
+def captions(subs):
+    """subs = [(เริ่ม, จบ, ประโยค, เป็นมุก)] -> ไฟล์ ASS แต่ละท่อนโผล่ตามสัดส่วนความยาวข้อความ ประโยคมุกสีเหลือง"""
+    t = lambda x: f"{int(x // 3600)}:{int(x % 3600 // 60):02d}:{x % 60:05.2f}"
+    rows = []
+    for a, b, line, punch in subs:
+        chunks = caption_chunks(line)
+        total = sum(len(c) for c in chunks) or 1
+        for c in chunks:
+            end = a + (b - a) * len(c) / total
+            color = r"\c&H0000E5FF&" if punch else ""
+            rows.append(f"Dialogue: 0,{t(a)},{t(end)},Cap,,0,0,0,,{{\\fscx70\\fscy70\\t(0,90,\\fscx100\\fscy100){color}}}{c}")
+            a = end
+    return CAPTION_HEAD + "\n".join(rows) + "\n"
+
+
+def score(story, clip, scenes, starts, seed=0, subs=None, quieter=0):
+    """ใส่เพลงตามอารมณ์ + เสียงประกอบ (+ซับ) ลงคลิปที่มีแต่เสียงพากย์ คืน (ชื่อเพลงที่ใช้, เสียงประกอบที่ใช้)
+    quieter = ลดเพลงลงอีกกี่ dB (ถอดสมอง)"""
     total = duration(story)
-    music = [(t, *track(t)[1:], a, length) for t, a, length in acts(scenes, starts, total, seed)]
-    fx = [(FX[s["fx"]][2], starts[i] + FX[s["fx"]][1]) for i, s in enumerate(scenes) if s["fx"]]
+    music = [(t, track(t)[1] + quieter, a, length) for t, a, length in acts(scenes, starts, total, seed)]
+    sounds = [(s["fx"], starts[i] + FX[s["fx"]][1]) for i, s in enumerate(scenes) if s["fx"]]
+    sounds += [(s["punch"], starts[i] + s["talk"] + 0.05) for i, s in enumerate(scenes) if s.get("punch") and "talk" in s]
+    fx = [(FX[name][2], at) for name, at in sounds]
     ins = ["-i", str(story)]
     for name, *_ in music:
         ins += ["-stream_loop", "-1", "-i", str(track(name)[0])]
-    for s in scenes:
-        if s["fx"]:
-            ins += ["-i", str(AUDIO / f"{FX[s['fx']][0]}.m4a")]
+    for name, _ in sounds:
+        ins += ["-i", str(AUDIO / f"{FX[name][0]}.m4a")]
+    # ซับต้องเข้ารหัสภาพใหม่ · รันใน cwd ของไฟล์ซับ เพราะ path Windows (C:\...) ใส่ในฟิลเตอร์ ass ตรงๆ ไม่ได้
+    video = ["-vf", f"ass={subs.name}", "-c:v", "libx264", "-preset", "fast", "-crf", "20"] if subs else ["-c:v", "copy"]
     run([FFMPEG, "-y", "-v", "error", *ins, "-filter_complex", mix_filter(music, fx), "-map", "0:v", "-map", "[a]",
-         "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-t", f"{total:.2f}", str(clip)])
-    return list(dict.fromkeys(m[0] for m in music)), sorted({FX[s["fx"]][0] for s in scenes if s["fx"]})
+         *video, "-c:a", "aac", "-b:a", "192k", "-t", f"{total:.2f}", str(Path(clip).resolve())],
+        cwd=str(subs.parent) if subs else None)
+    return list(dict.fromkeys(m[0] for m in music)), sorted({FX[name][0] for name, _ in sounds})
 
 
 def credits(used):
     """used = (ชื่อเพลง, เสียงประกอบ) -> บรรทัดเครดิตที่ไลเซนส์บังคับ"""
     songs, fx = used
-    names = {"fx-meow": "cat meowing", "fx-siren": "Ambulance", "fx-knock": "Door knocker", "fx-thunder": "truenos"}
+    names = {"fx-meow": "cat meowing", "fx-siren": "Ambulance", "fx-knock": "Door knocker", "fx-thunder": "truenos",
+             "fx-badum": "Bah-dum", "fx-hit": "Orchestra hit", "fx-crickets": "Cricket", "fx-gong": "Gong", "fx-boing": "Boing"}
     lines = (AUDIO / "เครดิต.txt").read_text(encoding="utf-8").splitlines()
     # รวมเป็นบรรทัดเดียว: แคปชัน TikTok จำกัด 2,200 ตัวอักษร (เครดิตบรรทัดละเพลงเกินเมื่อมี 10 เพลงขึ้นไป)
     out = [f"เพลง: {', '.join(songs)} โดย Kevin MacLeod (incompetech.com) สัญญาอนุญาต CC BY 4.0 creativecommons.org/licenses/by/4.0/"] if songs else []
@@ -424,7 +606,7 @@ def make_longstory(idea="", seconds=0, log=print, ai="auto", progress=None, styl
     plan = write_plan(work, idea, seconds, ai, log, style, kind)
     title = plan["title"]
     report(progress, title, 5, f"ได้บทแล้ว {len(plan['scenes'])} ฉาก")
-    draw(work, plan, log, progress, style)
+    draw(work, plan, log, progress, style, ai)
     voices(work, plan, log, progress)
     clip, used = cut(work, plan, log, progress)
     report(progress, title, 95, "ย้ายไปโฟลเดอร์ final")
@@ -438,6 +620,8 @@ def make_longstory(idea="", seconds=0, log=print, ai="auto", progress=None, styl
     # เก็บภาพ+เสียงพากย์ล้วน (ยังไม่ใส่เพลง) ไว้เปลี่ยนเพลงทีหลังได้โดยไม่เสียเครดิตเสียงซ้ำ (finalize ลบโฟลเดอร์งาน)
     STEMS.mkdir(parents=True, exist_ok=True)
     shutil.copy(work / "cut" / "story.mp4", STEMS / f"{work.name}.mp4")
+    if (work / "cut" / "subs.ass").is_file():  # ซับเวลาจริงต่อประโยค (ไฟล์เสียงแยกประโยคถูกลบตอน finalize)
+        shutil.copy(work / "cut" / "subs.ass", STEMS / f"{work.name}.ass")
     save_json(STEMS / f"{work.name}.json", plan)
     out = finalize(clip, plan, work.name, "ถอดสมอง" if brain else "เรื่องยาว", idea or title, "-")
     if cover:
@@ -446,6 +630,8 @@ def make_longstory(idea="", seconds=0, log=print, ai="auto", progress=None, styl
     rest = txt.read_text(encoding="utf-8").split("\n", 1)[1] if txt.is_file() else ""
     notes = [f"เสียงพากย์: ElevenLabs (เสียงน้องหมอ, {nongmor.VOICE_MODEL})", f"ภาพ: วาดด้วย Codex · รูปหลักตัวละครอยู่ที่ {keep.relative_to(nongmor.ROOT)}",
              f"เปลี่ยนเพลงทีหลังได้จากไฟล์เสียงพากย์ล้วน: {(STEMS / work.name).relative_to(nongmor.ROOT)}.mp4"]
+    if plan.get("sources"):  # ถอดสมอง: มุกเอามาจากเน็ต เก็บที่มาไว้ตรวจ/ให้เครดิต
+        notes.append(f"ที่มามุก ({plan.get('joke_format', '')}):\n" + "\n".join(plan["sources"]))
     # เครดิตเพลง/เสียงประกอบอยู่ส่วนที่โพสต์ เพราะ CC BY บังคับให้ใส่ในคำอธิบาย
     txt.write_text(nongmor.post_text(plan) + "\n\nเพลงและเสียงประกอบ:\n" + "\n".join(credits(used))
                    + "\n\n----- ข้างล่างนี้ไม่ต้องโพสต์ -----\n" + rest.lstrip("\n") + "\n" + "\n\n".join(notes) + "\n", encoding="utf-8")
