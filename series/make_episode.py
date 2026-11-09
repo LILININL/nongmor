@@ -3,6 +3,7 @@ uv run series/make_episode.py voice <ตอน>              = เสียง�
 uv run series/make_episode.py cut <ตอน> "<ชื่อคลิป>"   = ต่อ ep<NN>/video/NN.mp4 + เสียง + ซับ → final/
 ตารางที่มีคอลัมน์ เวลา/ผู้พูด (เช่น PV) = วิดีโอยาวเป็นช่วง ep<NN>/video/part*.mp4 แล้ววางเสียงตามเวลาเริ่มของช็อต
 """
+import os
 import re
 import subprocess
 import sys
@@ -12,9 +13,16 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import nongmor  # noqa: E402
 
-SERIES = Path(__file__).resolve().parent / "หมอหลวงทะลุมิติ"
+# เรื่องอื่นตั้ง SERIES_DIR=ชื่อโฟลเดอร์ใต้ series/ (ค่าเดิม = หมอหลวงทะลุมิติ)
+SERIES = Path(__file__).resolve().parent / os.environ.get("SERIES_DIR", "หมอหลวงทะลุมิติ")
 # เสียง ElevenLabs ต่อตัวละคร (คลังเสียงไทย) ผู้พูดอื่นใช้เสียงน้องหมอ
-VOICES = {"หมอเฉิน": "jucSqawHKM1rUNf78oZQ", "พระสนม": "8NwLQzLG93MiNxGxKyvC", "องค์ชาย": "wwlSjZ6z5ZVMXPlwGV6Q"}
+OUT_FPS = os.environ.get("OUT_FPS", "30")  # คลิปที่เติมเฟรมเป็น 32 แล้ว ตั้ง OUT_FPS=32 จะได้ไม่ทิ้งเฟรม
+VOICES = {"หมอเฉิน": "jucSqawHKM1rUNf78oZQ", "พระสนม": "8NwLQzLG93MiNxGxKyvC", "องค์ชาย": "wwlSjZ6z5ZVMXPlwGV6Q",
+          # หลินเฟิงมี่ร้อยล้าน (2026-11-08) ป้าเหลียนใช้เสียงเดียวกับแม่ เพราะคลังเสียงหญิงไทยมีแค่ 3 เสียงและไม่อยู่ตอนเดียวกัน
+          "เฟิงมี่": "7XW5JhaNn90bnFojQ5DA", "ฟางหรง": "8NwLQzLG93MiNxGxKyvC", "ป้าเหลียน": "8NwLQzLG93MiNxGxKyvC",
+          "อ้ายเยว่": "MYZYcGOqrkYQcwDunXl7", "หลินเหอ": "xYmBpJREC3WfqEFpbPvO", "หลินคุน": "wwlSjZ6z5ZVMXPlwGV6Q",
+          "หลินไฉ่": "ezkLs9Yt73bdKnjZ9EBR", "ซือถู": "LILq5yR811xnLoaLrdK1", "เถ้าแก่ฟาง": "weRAVUYgqjjfUEEu5BsB",
+          "บริกร": "RwilAvCC3o05RLuACpAn"}
 
 
 def shots(ep):
@@ -122,7 +130,7 @@ def cut_timed(ep, title, rows):
     sub = ass.as_posix().replace(":", r"\:")
     # delogo = ลบป้าย "AI" มุมซ้ายบนที่ติดมาจากภาพตั้งต้นของ Dreamina
     vids = "".join(f"[{i}:v]setpts={slow[i]:.4f}*PTS,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
-                   "delogo=x=8:y=8:w=68:h=56,fps=30,setsar=1,"
+                   f"delogo=x=8:y=8:w=68:h=56,fps={OUT_FPS},setsar=1,"
                    f"tpad=stop_mode=clone:stop_duration={hold[i]:.3f}[v{i}];" for i in range(len(clips)))
     graph = (vids + "".join(f"[v{i}]" for i in range(len(clips))) + f"concat=n={len(clips)}:v=1:a=0,tpad=stop_mode=clone:stop_duration={max(end - total, 0):.2f},"
              f"ass='{sub}',format=yuv420p[v];" + ";".join(delays) + ";"
@@ -176,8 +184,9 @@ if __name__ == "__main__":
     assert ass_time(65.5) == "0:01:05.50"
     assert sub_chunks("ก ข ค", limit=3) == ["ก ข", "ค"]
     assert sub_chunks("[nervous] ก ข", limit=3) == ["ก ข"]
-    assert len(shots(1)) == 14 and shots(1)[4][2:] == ("หมอเฉิน", 22.0)
-    assert len(shots(0)) == 12 and shots(0)[4][2:] == ("หมอเฉิน", 22.0)
+    if SERIES.name == "หมอหลวงทะลุมิติ":
+        assert len(shots(1)) == 14 and shots(1)[4][2:] == ("หมอเฉิน", 22.0)
+        assert len(shots(0)) == 12 and shots(0)[4][2:] == ("หมอเฉิน", 22.0)
     if len(sys.argv) < 3 or sys.argv[1] not in ("voice", "cut"):
         sys.exit(__doc__)
     if sys.argv[1] == "voice":

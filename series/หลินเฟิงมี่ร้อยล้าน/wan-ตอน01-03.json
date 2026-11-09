@@ -1,0 +1,58 @@
+{
+  "_look": "Live-action ancient Chinese rural period drama, realistic cinematic film footage, natural skin texture, natural lighting. Every person keeps exactly the same face, hairstyle and clothes as in the first frame. Lively natural motion at normal real-time speed, clear expressive acting, no slow motion, no cuts, no text.",
+  "_cast": {
+    "FENG": "the thin 14-year-old girl with long black hair tied with a grey cloth ribbon, wearing a patched blue-grey cotton outfit",
+    "MOM": "the thin middle-aged mother with her hair in a bun and a worn apron",
+    "DAD": "the sun-tanned middle-aged farmer father",
+    "KUN": "the tall stocky quiet older brother",
+    "CAI": "the slim cheerful younger brother",
+    "AUNT": "the kind grey-haired elderly aunt in the cart",
+    "AIYUE": "the round-faced girl with two hair buns in a reddish-brown outfit",
+    "DRIVER": "the cart driver in a straw hat holding a whip",
+    "BOSS": "the plump kind restaurant owner in a brown robe",
+    "WAITER": "the young waiter with a cloth sash"
+  },
+  "1": [
+    {"img": "assets/clean/ฉากA.jpg", "prompt": "{FENG} lying on the old mattress snaps her eyes open, blinks several times and darts her eyes around the patched leaking ceiling, frowning in confusion, her mouth stays closed. Steam drifts through the room."},
+    {"img": "assets/clean/ฉากA.jpg", "prompt": "{FENG} jolts upright on the mattress and grabs her head with both hands, squeezing her eyes shut in pain as memories flood in, then opens them wide in shock. Her mouth stays closed."},
+    {"img": "assets/clean/ฉากA.jpg", "prompt": "{FENG} sits up and quickly turns her head left and right, looking around the poor tiny bedroom in disbelief, touching the rough worn blanket with her hand, lips pressed together. Camera moves around her."},
+    {"img": "assets/clean/ฉากB.jpg", "prompt": "{MOM} stirs the pot briskly, then turns to {FENG} in the doorway and talks to her warmly with a gentle smile, mouth moving naturally as she speaks, waving her over with the ladle."},
+    {"img": "assets/clean/ฉากC2.jpg", "prompt": "{FENG} tilts the bowl and stares into the thin watery rice soup, stirs it with her finger, the few rice grains swirl in the clear water, her eyebrows shoot up in shock, mouth closed."},
+    {"img": "assets/clean/ฉากC2.jpg", "prompt": "{FENG} lowers the bowl and bites her lip, her face turns serious and determined, eyes narrowing as she thinks hard, then she grips the bowl tightly. Mouth closed. Camera pushes in to her face."},
+    {"img": "assets/clean/ฉากB.jpg", "prompt": "{FENG} steps quickly into the kitchen toward {MOM}, clasps her hands together and asks eagerly, her mouth moving as she speaks with hopeful eyes, while {MOM} stops stirring and listens."},
+    {"img": "assets/clean/ฉากB.jpg", "prompt": "{MOM} puts down the ladle and looks at {FENG} with a worried frown, shakes her head slightly and speaks with concern, her mouth moving as she talks, reaching out to touch her daughter's thin arm."},
+    {"img": "assets/clean/ฉากB.jpg", "prompt": "{FENG} stands tall with bright confident eyes and talks quickly and excitedly to {MOM}, nodding firmly and gesturing with her hand as her mouth moves, full of energy."},
+    {"img": "assets/clean/ฉากB.jpg", "prompt": "{MOM} sighs, smiles softly and nods, speaking kindly as her mouth moves, then gently pats {FENG} on the head; {FENG} grins happily."},
+    {"img": "assets/clean/เฟิงมี่-ต้นแบบ.jpg", "prompt": "{FENG} turns to look up at the bright morning sky over the mountains, takes a deep breath and clenches her fist at her chest with a fierce determined look, wind blowing her hair. Mouth closed. Camera arcs around her."},
+    {"img": "assets/clean/เฟิงมี่-ต้นแบบ.jpg", "prompt": "{FENG} looks straight into the camera, smiles sweetly and talks cheerfully, her mouth moving as she speaks, tilts her head cutely and gives a small wave."}
+  ],
+  "2": [
+    {"img": "assets/clean/ฉากD.jpg", "prompt": "{DAD} and the two sons stride into the yard and set the heavy baskets of wild vegetables down on the bamboo bench; {DAD} wipes his brow and speaks happily, his mouth moving as he talks."},
+    {"img": "assets/clean/ฉากD.jpg", "prompt": "{FENG} runs up to {DAD}, grabs his sleeve with both hands and pleads with big puppy eyes, her mouth moving quickly as she talks, bouncing on her toes."},
+    {"img": "assets/clean/ฉากD.jpg", "prompt": "{CAI} grins and steps forward next to {FENG}, putting a hand on her shoulder and talking to {DAD} with a playful smile, his mouth moving as he speaks."},
+    {"img": "assets/clean/ฉากD.jpg", "prompt": "{DAD} sighs, gives in with a small smile, then raises his finger and speaks firmly to his sons, his mouth moving as he talks, nodding toward {FENG}."},
+    {"img": "assets/clean/ฉากD.jpg", "prompt": "{KUN} looks at {DAD} with a calm serious face, nods once and speaks a short sentence in a low voice, his mouth moving, then glances protectively at {FENG}."},
+    {"img": "assets/clean/ฉากE2.jpg", "prompt": "{AUNT} in the ox cart leans forward and smiles warmly at {FENG}, speaking kindly with her mouth moving and waving her hand in greeting. The ox flicks its tail."},
+    {"img": "assets/clean/ฉากE2.jpg", "prompt": "{FENG} looks up at the cart, bows slightly and answers politely with a sweet smile, her mouth moving as she speaks. Villagers in the cart shift their baskets."},
+    {"img": "assets/clean/ฉากE2.jpg", "prompt": "{AIYUE} crosses her arms, rolls her eyes and turns her face away with a jealous sulky pout, then speaks snidely with her mouth moving, glaring at {FENG}."},
+    {"img": "assets/clean/ฉากE2.jpg", "prompt": "{AUNT} frowns and turns to {AIYUE}, wagging her finger and scolding her, mouth moving as she speaks; {AIYUE} pouts and looks away."},
+    {"img": "assets/clean/ฉากE2.jpg", "prompt": "{DRIVER} turns around on the cart seat and waves his whip impatiently, calling out loudly with his mouth moving, beckoning everyone to climb aboard quickly."},
+    {"img": "assets/clean/ฉากE2.jpg", "prompt": "The ox cart starts rolling forward along the tree-shaded dirt road, wheels turning, sunlight flickering through the leaves, {FENG} looks around at the scenery with curious sparkling eyes, mouth closed. Camera tracks alongside."},
+    {"img": "assets/clean/ฉากE2.jpg", "prompt": "{AIYUE} glares and huffs at {FENG}, but {FENG} turns to the camera, smiles brightly and talks cheerfully, her mouth moving as she speaks, giving a small wave."}
+  ],
+  "3": [
+    {"img": "assets/clean/ฉากF.jpg", "prompt": "The busy market street bustles: vendors call out, steam rises from food stalls, people walk past quickly, {FENG} walks forward looking around in amazement. Camera moves forward with the crowd."},
+    {"img": "assets/clean/ฉากF.jpg", "prompt": "{FENG} stops and stares at the long line of customers carrying wrapped food home, her eyes narrowing thoughtfully, a small knowing smile, mouth closed, as people hurry past. Camera pushes in to her face."},
+    {"img": "assets/clean/ฉากF.jpg", "prompt": "{DAD} walks forward carrying the basket and turns to talk to {FENG} with a grateful expression, his mouth moving as he speaks, pointing ahead down the street."},
+    {"img": "assets/clean/ฉากG.jpg", "prompt": "{WAITER} hurries forward, bows deeply and welcomes the family with a bright eager smile, his mouth moving as he speaks, gesturing toward the entrance."},
+    {"img": "assets/clean/ฉากG.jpg", "prompt": "{DAD} bows humbly several times holding up the basket of vegetables, speaking politely with his mouth moving, while {FENG} watches beside him."},
+    {"img": "assets/clean/ฉากG.jpg", "prompt": "{BOSS} walks out of the restaurant with a big friendly smile, spreads his arms in welcome and speaks warmly, his mouth moving, beckoning the family inside."},
+    {"img": "assets/clean/ฉากG.jpg", "prompt": "{BOSS} leans over the basket, picks up a handful of green vegetables, looks at them closely, nods with satisfaction and speaks, his mouth moving as he names the price."},
+    {"img": "assets/clean/ฉากH.jpg", "prompt": "{FENG} leans toward {DAD} and whispers to him behind her hand; {DAD} shakes his head nervously and whispers back, his mouth moving, glancing at {BOSS}."},
+    {"img": "assets/clean/ฉากH.jpg", "prompt": "{BOSS} looks up from his coins, smiles kindly at {FENG} and speaks in a friendly voice, his mouth moving, raising his eyebrows with curiosity."},
+    {"img": "assets/clean/ฉากH.jpg", "prompt": "{FENG} sits up straight with a confident businesslike expression and speaks clearly to {BOSS}, her mouth moving, gesturing with one open hand."},
+    {"img": "assets/clean/ฉากH.jpg", "prompt": "{BOSS} laughs, nods and answers, his mouth moving as he speaks, then tilts his head and squints at {FENG} curiously."},
+    {"img": "assets/clean/ฉากH.jpg", "prompt": "{FENG} smiles confidently and asks a question, her mouth moving, while {DAD} and her two brothers turn to stare at her and at each other in total confusion."},
+    {"img": "assets/clean/ฉากH.jpg", "prompt": "{BOSS} scratches his head, puzzled, the brothers exchange confused looks, and {FENG} turns to the camera with a sly smile and talks cheerfully, her mouth moving."}
+  ]
+}
