@@ -331,8 +331,8 @@ def go_doctor(topic, seconds, voice, ai):
     yield from _run(make_doctor, topic, seconds, voice, ai, with_logs=True)
 
 
-def go_long(idea, seconds, voice, ai, style="stick"):
-    yield from _run(make_longstory, idea, seconds, voice, ai, with_logs=True, style=style)
+def go_long(idea, seconds, voice, ai, style="stick", kind="story"):
+    yield from _run(make_longstory, idea, seconds, voice, ai, with_logs=True, style=style, kind=kind)
 
 
 def go_meme(count, seconds, voice, ai):
@@ -497,6 +497,14 @@ with gr.Blocks(title="สตูดิโอคลิป · น้องหมอ
                                         '(วาดรูปหลักตัวละครก่อน แล้ววาดทุกฉากพร้อมกัน 4 ตัว ราว 10-20 นาที ใช้โควตา Codex) · เสียงน้องหมอจาก ElevenLabs (ใช้เครดิต) · '
                                         'AI เลือกเพลงตามอารมณ์ของแต่ละฉาก (9 อารมณ์ เพลง Kevin MacLeod) + เสียงประกอบ · ไม่ตั้งเวลาโพสต์ให้ ดูคลิปก่อนแล้วกดโพสต์เองในคลังคลิป</p>')
                             long_tabs.append((long_btn, partial(go_long, style=long_style), [long_idea]))
+                        with gr.Tab("ถอดสมอง"):  # ผู้ใช้ 2026-11-09: ตลกไร้สาระ ไม่ต้องมีเหตุผล เรื่อยเปื่อย
+                            brain_idea = gr.Textbox(label="ไอเดียมั่วๆ", lines=2,
+                                                    info="เว้นว่างได้ AI จะสุ่มแนวเอง: เรื่องเล่าไร้สาระ / ถ้า...จะเกิดอะไรขึ้น / ตัวละครประหลาด / น้องหมอบ่นเรื่อยเปื่อย",
+                                                    placeholder="เช่น ไข่เจียวอยากเป็นดาราเกาหลี, ถ้าหมาได้เป็นพนักงานเซเว่น")
+                            brain_btn = gr.Button("ถอดสมองเลย", variant="primary", size="lg")
+                            gr.HTML('<p class="hint">คลิปสั้นแนวตั้ง 9:16 ราว 45 วินาที มุกถี่ ภาพเปลี่ยนเร็ว · ภาพสติ๊กแมนวาดด้วย Codex · เสียงน้องหมอ (ใช้เครดิต ElevenLabs) · '
+                                    'AI เลือกเพลงตามอารมณ์แต่ละฉาก · ไม่ตั้งเวลาโพสต์ให้ ดูคลิปก่อนแล้วกดโพสต์เองในคลังคลิป (YouTube เลือก Shorts)</p>')
+                        long_tabs.append((brain_btn, partial(go_long, kind="brainrot"), [brain_idea]))
                         with gr.Tab("มีมแมว"):
                             meme_count = gr.Slider(1, 10, value=1, step=1, label="จำนวนคลิป")
                             meme_btn = gr.Button("ทำคลิปรวมแมวตลก", variant="primary", size="lg")

@@ -8,6 +8,7 @@
 import hashlib
 import json
 import os
+import random
 import re
 import shutil
 import subprocess
@@ -29,6 +30,10 @@ W, H, FPS = 1920, 1080, 30
 AUTO_SECONDS = 300  # ไม่ตั้งความยาว = ราว 5 นาที
 CHARS_PER_SEC = 12
 SCENE_SECONDS = 17  # ภาพละ 1-3 ประโยค
+BRAIN_SECONDS, BRAIN_SCENE_SECONDS = 45, 7  # ถอดสมอง: คลิปสั้น ภาพเปลี่ยนเร็ว มุกถี่
+# ห้ามสั่ง "วางไว้ตรงกลาง": คลิปแรกตัวละครเล็กกองกลางจอ บน-ล่างโล่ง (2026-11-09)
+VERTICAL = ("Portrait 9:16 vertical phone video (1024x1536 canvas): draw the characters BIG, filling most of the frame height, "
+            "close-up framing, no large empty areas at the top or bottom")
 GAP, TAIL = 0.45, 1.0
 WORKERS = 4  # Codex วาดพร้อมกันกี่ตัว
 DRAW_TIMEOUT = 1500
@@ -80,7 +85,7 @@ PLAN_PROMPT = """เขียนบทคลิปเรื่องยาวแ
 - ภาษาพูดเป็นกันเอง ไม่มีอีโมจิ ไม่มีตัวอังกฤษในบท เขียนตัวเลขเป็นคำ ใช้ "ล่ะ" ไม่ใช้ "ละ"
 - ฉากละ 1-3 ประโยค ประโยคละไม่เกิน 120 ตัวอักษร จำนวนฉากประมาณ {scenes} ฉาก
 - ประโยคสุดท้ายของเรื่อง: {outro} ลงท้ายอ้อนๆ มีหางเสียง
-- "characters" = ตัวละครหลักในเรื่อง (ไม่รวมน้องหมอ) 1-5 ตัว สัตว์ก็นับ: "id" ภาษาอังกฤษตัวเล็กสั้นๆ, "name" ชื่อไทย,
+""" + (PLAN_TAIL := """- "characters" = ตัวละครหลักในเรื่อง (ไม่รวมน้องหมอ) 1-5 ตัว สัตว์ก็นับ: "id" ภาษาอังกฤษตัวเล็กสั้นๆ, "name" ชื่อไทย,
   "look" = หน้าตาและชุดเป็นภาษาอังกฤษแบบละเอียดพอวาดซ้ำให้เหมือนเดิมทุกภาพ (เพศ อายุ ทรงผม สีและแบบเสื้อผ้า ของประจำตัว)
 - "scenes"[]: "image" = ภาพของฉากเป็นภาษาอังกฤษ ใครอยู่ในภาพ (เรียกด้วย id) กำลังทำอะไร สีหน้า สถานที่ (พื้นหลังเรียบๆ),
   ใส่เฉพาะตัวละครที่อยู่ตรงนั้นจริงตามเนื้อเรื่องตอนนั้น; "cast" = รายการ id ที่อยู่ในภาพ (น้องหมอ = "nongmor");
@@ -90,7 +95,25 @@ PLAN_PROMPT = """เขียนบทคลิปเรื่องยาวแ
 - "description" = คำอธิบายคลิปน่ากด 2-3 ประโยค จบด้วยคำถามชวนคอมเมนต์, "hashtags" = แฮชแท็กไทย 3-5 อัน
 ตอบเป็น JSON อย่างเดียว:
 {{"title": "ชื่อคลิปน่ากด", "description": "", "hashtags": [], "characters": [{{"id": "", "name": "", "look": ""}}],
- "scenes": [{{"image": "", "cast": [], "mood": "everyday", "fx": "", "lines": [""]}}]}}"""
+ "scenes": [{{"image": "", "cast": [], "mood": "everyday", "fx": "", "lines": [""]}}]}}""")
+
+# โหมด "ถอดสมอง" (ผู้ใช้ 2026-11-09): คลิปสั้นแนวตั้ง ตลกไร้สาระ ไม่ต้องมีเหตุผล เรื่อยเปื่อย สุ่มแนวทีละคลิป
+FLAVORS = ["เรื่องเล่าไร้สาระ: ตัวละครธรรมดาๆ (สัตว์ ของใช้ในบ้าน อาหาร) มีความฝันหรือปัญหาบ้าๆ แล้วเรื่องบานปลายมั่วไปเรื่อย จบหักมุมแบบไม่มีเหตุผล",
+           "ถ้า...จะเกิดอะไรขึ้น แบบมั่ว: ตั้งคำถามบ้าๆ (เช่น ถ้าแมวได้เป็นเจ้านาย ถ้าข้าวเหนียวพูดได้) แล้วตอบแบบไม่มีเหตุผลแต่มั่นใจมาก ไล่เป็นขั้นๆ ยิ่งไปยิ่งมั่ว",
+           "ตัวละครประหลาด: คิดตัวละครใหม่ที่ผสมสิ่งของกับสัตว์ ตั้งชื่อไทยแปลกๆ ติดหู แล้วเล่าประวัติ พลังพิเศษ และวีรกรรมไร้สาระของมันแบบจริงจังสุดๆ (ห้ามลอกตัวละครที่มีอยู่แล้ว)",
+           "น้องหมอบ่นเรื่อยเปื่อย: น้องหมอเล่าเรื่องเล็กๆ ในชีวิตประจำวันแล้วคิดฟุ้งออกทะเลไปเรื่อยๆ จากเรื่องหนึ่งไปอีกเรื่องแบบไม่เกี่ยวกัน จบแบบลืมไปแล้วว่าเริ่มจากอะไร"]
+BRAIN_PROMPT = """เขียนบทคลิปสั้นแนวตั้ง (TikTok/Shorts) ภาษาไทย ยาวประมาณ {seconds} วินาที (บทพากย์รวมประมาณ {chars} ตัวอักษร) ภาพประกอบเป็นการ์ตูนสติ๊กแมน
+แนว "ถอดสมอง": ตลก ไร้สาระ ไม่ต้องมีสาระ ไม่ต้องมีเหตุผล เรื่อยเปื่อย ดูแล้วขำ
+ผู้เล่าคือ "น้องหมอ" ตัวการ์ตูนประจำช่อง เป็นเด็กผู้หญิงหมอผมสีเงิน ใส่แว่น พูดลงท้าย ค่ะ/คะ/นะคะ
+แนวของคลิปนี้: {flavor}
+ไอเดีย: {idea}
+- ไม่ซ้ำเรื่องเหล่านี้: {used}
+- ประโยคแรกต้องดึงคนดูทันทีด้วยมุกหรือภาพที่แปลกที่สุด ห้ามทักทาย
+- มุกต้องถี่ ทุก 5-8 วินาทีมีเรื่องพลิกหรือมุกใหม่ เล่าต่อเนื่องให้ฟังรู้เรื่องแม้เนื้อหาจะมั่ว ตอนจบหักมุมแบบไม่มีเหตุผล
+- ภาษาวัยรุ่น เป็นกันเอง ไม่หยาบ ไม่ล้อปมด้อย เพศ ศาสนา การเมือง หรือคนจริง ไม่มีอีโมจิ ไม่มีตัวอังกฤษในบท เขียนตัวเลขเป็นคำ ใช้ "ล่ะ" ไม่ใช้ "ละ"
+- ฉากละ 1-2 ประโยคสั้นๆ จำนวนฉากประมาณ {scenes} ฉาก
+- ประโยคสุดท้าย: {outro} ลงท้ายอ้อนๆ มีหางเสียง
+""" + PLAN_TAIL
 
 
 def clean_plan(plan):
@@ -121,16 +144,21 @@ def clean_plan(plan):
             "hashtags": tags.split() if isinstance(tags, str) else [str(t) for t in tags]}
 
 
-def write_plan(work, idea, seconds, ai, log, style="stick"):
+def write_plan(work, idea, seconds, ai, log, style="stick", kind="story"):
     path = work / "plan.json"
     if path.is_file():  # งานค้างจากรอบก่อน ใช้บทเดิม ไม่เสียเครดิตเขียนบท/เสียงซ้ำ
         log("พบบทเดิมของงานนี้ ทำต่อจากเดิม")
         return json.loads(path.read_text(encoding="utf-8"))
     used = ", ".join(nongmor.history_titles()[-40:]) or "-"
-    prompt = PLAN_PROMPT.format(look="สติ๊กแมน" if style == "stick" else "ลายเส้นนิทาน", moods=", ".join(f"{k} ({v[0]})" for k, v in MOODS.items()), seconds=seconds, chars=seconds * CHARS_PER_SEC, idea=idea or "ไม่ได้ให้มา คิดเรื่องใหม่เอง",
-                                used=used, scenes=max(6, round(seconds / SCENE_SECONDS)), outro=random_outro())
-    log("เขียนบทเรื่องยาว...")
+    brain = kind == "brainrot"
+    prompt = (BRAIN_PROMPT if brain else PLAN_PROMPT).format(
+        look="สติ๊กแมน" if style == "stick" else "ลายเส้นนิทาน", moods=", ".join(f"{k} ({v[0]})" for k, v in MOODS.items()),
+        seconds=seconds, chars=seconds * CHARS_PER_SEC, idea=idea or "ไม่ได้ให้มา คิดเรื่องใหม่เอง", used=used,
+        scenes=max(5 if brain else 6, round(seconds / (BRAIN_SCENE_SECONDS if brain else SCENE_SECONDS))),
+        outro=random_outro(), flavor=random.choice(FLAVORS))
+    log("เขียนบทถอดสมอง..." if brain else "เขียนบทเรื่องยาว...")
     plan = clean_plan(ask_ai(prompt, ai, web=False, log=log))
+    plan["vertical"] = brain  # ถอดสมอง = คลิปสั้นแนวตั้ง 9:16
     save_json(path, plan)
     return plan
 
@@ -188,6 +216,8 @@ def draw(work, plan, log, progress, style="stick"):
     """รูปหลักตัวละคร แล้วภาพทุกฉาก (ภาพที่วาดแล้วไม่วาดซ้ำ) style = stick | cartoon"""
     title, img = plan["title"], work / "img"
     _, style_ref, STYLE = STYLES[style]
+    if plan.get("vertical"):
+        STYLE = STYLE.replace("Landscape 16:9", VERTICAL)
     img.mkdir(exist_ok=True)
     shutil.copy(NONGMOR_REF, img / "nongmor-girl.jpg")
     shutil.copy(style_ref, img / "style-ref.jpg")
@@ -323,8 +353,9 @@ def cut(work, plan, log, progress):
             img = next(p for p in sorted((work / "img").glob("[0-9][0-9].png")))
         last_img, frames = img, int(dur * FPS)
         z = f"1+0.06*on/{frames}" if i % 2 else f"1.06-0.06*on/{frames}"  # ซูมเข้า/ออกสลับ (ขยาย 2 เท่าก่อน zoompan กันภาพสั่น)
-        vf = (f"[0:v]scale={W*2}:{H*2}:force_original_aspect_ratio=decrease,pad={W*2}:{H*2}:(ow-iw)/2:(oh-ih)/2:color=0xFBF8F2,"
-              f"zoompan=z='{z}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d={frames}:s={W}x{H}:fps={FPS},"
+        w, h = (H, W) if plan.get("vertical") else (W, H)
+        vf = (f"[0:v]scale={w*2}:{h*2}:force_original_aspect_ratio=decrease,pad={w*2}:{h*2}:(ow-iw)/2:(oh-ih)/2:color=0xFBF8F2,"
+              f"zoompan=z='{z}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d={frames}:s={w}x{h}:fps={FPS},"
               f"fade=in:d=0.4,fade=out:st={dur - 0.4:.2f}:d=0.4,format=yuv420p[v]")
         out = tmp / f"{i:02d}.mp4"
         run([FFMPEG, "-y", "-v", "error", "-loop", "1", "-i", str(img), "-i", str(wav), "-filter_complex", vf + ";[1:a]apad[a]",
@@ -372,22 +403,25 @@ def credits(used):
     return out
 
 
-def make_longstory(idea="", seconds=0, log=print, ai="auto", progress=None, style="stick", **_):
-    """style = stick (สติ๊กแมน) | cartoon (การ์ตูนลายเส้นนิทาน) คืน (path ของไฟล์ final, plan)"""
+def make_longstory(idea="", seconds=0, log=print, ai="auto", progress=None, style="stick", kind="story", **_):
+    """style = stick (สติ๊กแมน) | cartoon (การ์ตูนลายเส้นนิทาน) · kind = story (เรื่องยาวแนวนอน) | brainrot (ถอดสมอง สั้นแนวตั้ง)
+    คืน (path ของไฟล์ final, plan)"""
     idea = (idea or "").strip()
-    seconds = seconds or AUTO_SECONDS
-    report(progress, idea[:60] or f"เรื่องยาว {STYLES[style][0]}", 0, "เขียนบท")
+    brain = kind == "brainrot"
+    seconds = seconds or (BRAIN_SECONDS if brain else AUTO_SECONDS)
+    mode = "brainrot" if brain else style  # เก็บใน style.txt ไว้แยกงานค้างของแต่ละโหมด
+    report(progress, idea[:60] or ("ถอดสมอง" if brain else f"เรื่องยาว {STYLES[style][0]}"), 0, "เขียนบท")
     # ไม่ใส่ไอเดีย: มีงานค้างลายภาพเดียวกันที่ไม่ได้ใส่ไอเดีย ทำต่อก่อน (ภาพ/เสียงที่ทำแล้วไม่เสียซ้ำ)
     # งานเก่าก่อนมีลายภาพ (ไม่มี style.txt) = สติ๊กแมน
     same = lambda d: (d / "idea.txt").is_file() and (d / "idea.txt").read_text(encoding="utf-8") == "" and (
-        (d / "style.txt").read_text(encoding="utf-8") if (d / "style.txt").is_file() else "stick") == style
+        (d / "style.txt").read_text(encoding="utf-8") if (d / "style.txt").is_file() else "stick") == mode
     resume = [p.parent for p in sorted(OUT.glob("long-*/plan.json")) if not idea and same(p.parent)]
-    seed = (idea + style) if idea else datetime.now().isoformat()
+    seed = (idea + mode) if idea else datetime.now().isoformat()
     work = resume[0] if resume else OUT / ("long-" + hashlib.sha1(seed.encode()).hexdigest()[:10])
     work.mkdir(parents=True, exist_ok=True)
     (work / "idea.txt").write_text(idea, encoding="utf-8")
-    (work / "style.txt").write_text(style, encoding="utf-8")
-    plan = write_plan(work, idea, seconds, ai, log, style)
+    (work / "style.txt").write_text(mode, encoding="utf-8")
+    plan = write_plan(work, idea, seconds, ai, log, style, kind)
     title = plan["title"]
     report(progress, title, 5, f"ได้บทแล้ว {len(plan['scenes'])} ฉาก")
     draw(work, plan, log, progress, style)
@@ -405,7 +439,7 @@ def make_longstory(idea="", seconds=0, log=print, ai="auto", progress=None, styl
     STEMS.mkdir(parents=True, exist_ok=True)
     shutil.copy(work / "cut" / "story.mp4", STEMS / f"{work.name}.mp4")
     save_json(STEMS / f"{work.name}.json", plan)
-    out = finalize(clip, plan, work.name, "เรื่องยาว", idea or title, "-")
+    out = finalize(clip, plan, work.name, "ถอดสมอง" if brain else "เรื่องยาว", idea or title, "-")
     if cover:
         cover.replace(out.with_name(out.stem + ".cover.png"))
     txt = out.with_suffix(".txt")

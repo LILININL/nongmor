@@ -1,4 +1,5 @@
 """เทสต์โหมดเรื่องยาว สติ๊กแมน ส่วนที่ไม่ใช้เครดิต (บท ช่วงเพลง ตัดต่อ+ผสมเสียงจริงด้วยภาพสี/เสียงทดสอบ)"""
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -38,6 +39,22 @@ class Styles(unittest.TestCase):
             self.assertTrue(ref.is_file(), key)
             self.assertLess(ref.stat().st_size, 200_000)  # ไฟล์ใหญ่ทำ Codex เชื่อมต่อหลุดค้าง
             self.assertIn("style-ref.jpg", prompt)
+
+
+class Brainrot(unittest.TestCase):
+    def test_prompt_formats_with_every_flavor(self):
+        for flavor in longstory.FLAVORS:
+            text = longstory.BRAIN_PROMPT.format(seconds=45, chars=540, idea="-", used="-", scenes=6, outro="o", flavor=flavor,
+                                                 moods="m", look="สติ๊กแมน")
+            self.assertIn(flavor, text)
+            self.assertIn('"characters"', text)  # ใช้ส่วนท้ายเดียวกับเรื่องยาว clean_plan อ่านได้
+
+    def test_write_plan_marks_vertical(self):
+        reply = {"title": "ไข่เจียวอยากเป็นดารา", "scenes": [scene(["หนึ่ง"])] * 5}
+        with tempfile.TemporaryDirectory() as d, patch.object(longstory, "ask_ai", return_value=reply) as ask:
+            plan = longstory.write_plan(Path(d), "", 45, "auto", print, kind="brainrot")
+        self.assertTrue(plan["vertical"])
+        self.assertIn("ถอดสมอง", ask.call_args[0][0])
 
 
 class Acts(unittest.TestCase):
@@ -91,6 +108,13 @@ class CutRender(unittest.TestCase):
             self.assertEqual(used[1], ["fx-knock", "fx-meow"])
             self.assertEqual(len(longstory.credits(used)), 2)  # เพลงบรรทัดเดียว + เสียงประกอบบรรทัดเดียว (แคปชัน TikTok จำกัดความยาว)
             self.assertIn("Kevin MacLeod", longstory.credits(used)[0])
+            plan["vertical"] = True  # ถอดสมอง = แนวตั้ง
+            (work / "cut").rename(work / "cut-old")
+            with patch.object(longstory, "track", return_value=(song, -3.0)):
+                clip, _ = longstory.cut(work, plan, print, None)
+            info = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
+                                   "-of", "csv=p=0", str(clip)], capture_output=True, text=True).stdout.strip()
+            self.assertEqual(info, "1080,1920")
 
 
 if __name__ == "__main__":
