@@ -360,7 +360,7 @@ COVER_NEW_POSE = False  # ฟังก์ชันเสริม (ติ๊ก�
 NEW_POSES = STUDIO / "assets" / "poses-new"  # ท่าที่ Codex วาด (ตัดพื้นหลังแล้ว) ปกแบบปกติสุ่มใช้ต่อด้วย
 COVER_POSE_PROMPT = """Use your image generation tool to draw ONE new pose of the channel mascot in the attached reference images
 (nongmor-chibi.png is the official design, the other image is an existing pose for style). Save it as new-pose.png in the current directory.
-Keep the character EXACTLY the same design and art style: chibi kid doctor, big head, fluffy silver-white hair with an ahoge, big blue eyes,
+Keep the character EXACTLY the same design and art style: chibi little GIRL doctor (the mascot is a girl), big head, fluffy silver-white hair with an ahoge, big blue eyes,
 round gold glasses, doctor's head mirror on a black headband, oversized white lab coat, black stethoscope, orange bow tie, mint shirt,
 navy shorts, white sneakers with cat faces, soft anime cel shading, clean outlines.
 The pose goes on the cover of a short clip titled "[[TITLE]]" (hook: "[[HOOK]]"). Invent a NEW strong reaction pose that fits this topic

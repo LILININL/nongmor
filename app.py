@@ -37,6 +37,7 @@ import youtube_publisher
 import nongmor
 
 from catmeme import make_memes
+from longstory import make_longstory
 from nongmor import make_doctor, make_doctor_anime, make_doctor_auto, make_doctor_story, pending_clips, publish_pending
 from recap import FINAL, MAC, SECONDS, load_text, make_anime
 
@@ -206,7 +207,7 @@ def clip_seconds(fn, value):
         value = 0
     if value > 0:
         return max(15, value)
-    return 0 if fn in (make_doctor, make_doctor_auto, make_doctor_story, make_doctor_anime, make_anime) else SECONDS
+    return 0 if fn in (make_doctor, make_doctor_auto, make_doctor_story, make_doctor_anime, make_anime, make_longstory) else SECONDS
 
 
 def _run(fn, src, seconds, voice, ai, with_logs=False, **kwargs):
@@ -253,7 +254,7 @@ def _run(fn, src, seconds, voice, ai, with_logs=False, **kwargs):
         result = None
         try:
             with CLIP_LOCK:
-                if fn in (make_doctor, make_doctor_auto, make_doctor_story, make_doctor_anime, make_anime, make_memes):
+                if fn in (make_doctor, make_doctor_auto, make_doctor_story, make_doctor_anime, make_anime, make_memes, make_longstory):
                     clip_library.start_batch()
                 result = fn(src, seconds=clip_seconds(fn, seconds), voice=VOICES[voice], log=lambda m: events.put(('log', m)), ai=AIS[ai], progress=update, **kwargs)
         except (SystemExit, Exception) as e:
@@ -327,6 +328,10 @@ def go_auto(count, genre, seconds, voice, ai, auto_post=True):
 
 def go_doctor(topic, seconds, voice, ai):
     yield from _run(make_doctor, topic, seconds, voice, ai, with_logs=True)
+
+
+def go_long(idea, seconds, voice, ai):
+    yield from _run(make_longstory, idea, seconds, voice, ai, with_logs=True)
 
 
 def go_meme(count, seconds, voice, ai):
@@ -479,6 +484,14 @@ with gr.Blocks(title="สตูดิโอคลิป · น้องหมอ
                             doctor_btn = gr.Button("ให้น้องหมออธิบาย", variant="primary", size="lg")
                             gr.HTML('<p class="hint">ภาพจริงค้นจากเว็บข่าวก่อน ไม่เจอค่อยใช้ Wikipedia/คลังภาพฟรี ไม่ใช้เครดิตวาดภาพ AI · เสียงน้องหมอจาก ElevenLabs (ใช้เครดิต) · '
                                     'ต้องมีไฟล์ elevenlabs-key.txt</p>')
+                        with gr.Tab("เรื่องยาว สติ๊กแมน"):
+                            long_idea = gr.Textbox(label="ไอเดียเรื่อง", lines=3,
+                                                   info="เว้นว่างได้ AI จะแต่งเรื่องแนวละครซึ้ง กินใจ หรือลุ้นให้เอง",
+                                                   placeholder="เช่น แมวจรที่รอเจ้าของหน้าร้าน, จดหมายจากแม่ที่ส่งไม่ถึง")
+                            long_btn = gr.Button("ให้น้องหมอเล่าเรื่องยาว", variant="primary", size="lg")
+                            gr.HTML('<p class="hint">คลิปแนวนอน 16:9 ยาวราว 5 นาที (ตั้งเวลาเองได้ในตั้งค่าเพิ่มเติม) · ภาพสติ๊กแมนพื้นเรียบ วาดด้วย Codex '
+                                    '(วาดรูปหลักตัวละครก่อน แล้ววาดทุกฉากพร้อมกัน 4 ตัว ราว 10-20 นาที ใช้โควตา Codex) · เสียงน้องหมอจาก ElevenLabs (ใช้เครดิต) · '
+                                    'เพลงเปลี่ยนตามอารมณ์เรื่อง + เสียงประกอบ · ไม่ตั้งเวลาโพสต์ให้ ดูคลิปก่อนแล้วกดโพสต์เองในคลังคลิป</p>')
                         with gr.Tab("มีมแมว"):
                             meme_count = gr.Slider(1, 10, value=1, step=1, label="จำนวนคลิป")
                             meme_btn = gr.Button("ทำคลิปรวมแมวตลก", variant="primary", size="lg")
@@ -627,6 +640,7 @@ with gr.Blocks(title="สตูดิโอคลิป · น้องหมอ
         (auto_btn, go_auto, [count, genre, *duration, voice, ai, auto_post]),
         (doctor_btn, go_doctor, [doctor_topic, *duration, voice, ai]),
         (meme_btn, go_meme, [meme_count, *duration, voice, ai]),
+        (long_btn, go_long, [long_idea, *duration, voice, ai]),
     ]:
         create_button.click(timed(handler, inputs.index(clip_hours)), inputs, [status, create_console], concurrency_id='clips', show_progress='hidden').then(
             clip_library.catalog, None, library_data, queue=False, show_progress='hidden')
