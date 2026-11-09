@@ -2527,7 +2527,7 @@ def pending_clips(services=None):
         body = txt.read_text(encoding="utf-8")
         link = next((l[len(mark):].strip() for mark in (LINK_MARK, LEGACY_LINK_MARK)
                      for l in body.splitlines() if l.startswith(mark)), "")
-        key = re.search(r"\((nongmor-[\w-]+)\)$", txt.stem)
+        key = re.search(r"\(((?:nongmor|long)-[\w-]+)\)$", txt.stem)  # long- = โหมดเรื่องยาว สติ๊กแมน
         if not key or not requested or not txt.with_suffix(".mp4").is_file():
             continue
         clip_key = key.group(1)

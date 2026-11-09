@@ -13,16 +13,18 @@ import shutil
 import subprocess
 import sys
 import time
+import urllib.parse
+import urllib.request
 from datetime import datetime
 from pathlib import Path
 
 import nongmor
-from recap import FFMPEG, OUT, ask_ai, duration, finalize, no_emoji, random_outro, report, run, save_json
+from recap import FFMPEG, OUT, USER_AGENT, ask_ai, duration, finalize, no_emoji, random_outro, report, run, save_json
 
 ASSETS = nongmor.STUDIO / "assets"
 AUDIO = ASSETS / "story-audio"
 NONGMOR_REF = ASSETS / "nongmor-girl.jpg"  # น้องหมอเด็กผู้หญิง แบบที่ผู้ใช้เลือก (ต้นฉบับ nongmor-girl.png)
-STYLE_REF = ASSETS / "stick-style.jpg"  # ลายเส้นสติ๊กแมนพื้นเรียบที่ผู้ใช้ชอบ (ลุงขายก๋วยเตี๋ยวกับแมว)
+STEMS = nongmor.ROOT / "final" / ".longstory"  # คลิปไม่มีเพลง + บท ของแต่ละเรื่อง (โฟลเดอร์ซ่อน ไม่ขึ้นในคลังคลิป)
 W, H, FPS = 1920, 1080, 30
 AUTO_SECONDS = 300  # ไม่ตั้งความยาว = ราว 5 นาที
 CHARS_PER_SEC = 12
@@ -30,19 +32,45 @@ SCENE_SECONDS = 17  # ภาพละ 1-3 ประโยค
 GAP, TAIL = 0.45, 1.0
 WORKERS = 4  # Codex วาดพร้อมกันกี่ตัว
 DRAW_TIMEOUT = 1500
-MOODS = {"warm": ("m1-warm", 0), "tense": ("m2-worry", -2), "sad": ("m3-sad", 12), "hopeful": ("m4-end", -2)}  # ปรับให้ดังเท่ากัน
-MUSIC_DB = -9  # เพลงตอนไม่มีคนพูด แล้วหลบลงเองตอนพูด (sidechain)
+# เพลงตามอารมณ์ของเนื้อเรื่อง (ผู้ใช้ 2026-11-09: บางเพลงดีแต่อารมณ์ไม่เข้าเรื่อง) คัดจากป้าย feel/คำอธิบายของ incompetech.com/pieces.json
+# เพลงละ 3 ต่อตัวเลือก สลับกันไม่ให้ทุกคลิปเหมือนกัน · โหลดจาก incompetech ครั้งแรกที่ใช้แล้วเก็บไว้ (CC BY 4.0 ต้องใส่เครดิต)
+MOODS = {
+    "everyday": ("ชีวิตประจำวัน สบายๆ สดใส แนะนำตัวละคร", ["Easy Lemon", "Somewhere Sunny (ver 2)", "Clear Air"]),
+    "funny": ("ตลก ขี้เล่น วุ่นวายน่ารัก", ["Monkeys Spinning Monkeys", "Fluffing a Duck", "Mister Exposition"]),
+    "curious": ("สงสัย แอบๆ ย่องๆ สืบหาความจริง", ["Investigations", "Sneaky Snitch", "Scheming Weasel (faster version)"]),
+    "mystery": ("ลึกลับ ปริศนา เงียบๆ ชวนคิด", ["Frost Waltz", "Comfortable Mystery", "Ghost Story"]),
+    "tense": ("ลุ้น กังวล ตึงเครียด อันตราย", ["Apprehension", "SCP-x7x (6th Floor)", "Satiate - only strings"]),
+    "sad": ("เศร้า สูญเสีย เสียใจ ร้องไห้", ["Touching Moments Two - Higher", "Sad Trio", "On the Passing of Time"]),
+    "touching": ("ซึ้ง อบอุ่นหัวใจ ความรัก ครอบครัว คืนดี", ["Reawakening", "Promises to Keep", "There is Romance"]),
+    "hopeful": ("คลี่คลาย มีความหวัง ตอนจบดี ข้อคิด", ["Eternal Hope", "Fretless", "Healing"]),
+    "scary": ("น่ากลัว หลอน ผี", ["Penumbra", "Darkest Child", "This House"]),
+}
+OLD_MOODS = {"warm": "touching"}  # บทที่เขียนก่อนเปลี่ยนชุดอารมณ์ (2026-11-09)
+MUSIC = AUDIO / "music"  # แคชเพลงที่โหลดแล้ว (.gitignore)
+PIECES = "https://incompetech.com/music/royalty-free/pieces.json"
+MUSIC_LEVEL = -24  # ความดังเฉลี่ยของเพลงตอนไม่มีคนพูด (เสียงพากย์ ~-21) ผู้ใช้ว่าเดิม (-29) เบาจนแทบไม่ได้ยิน
+MIN_ACT = 12  # ช่วงเพลงสั้นกว่านี้รวมกับช่วงก่อนหน้า กันเพลงสลับถี่ (20 กว้างไป: ฉากละ 15-20 วิ ฉากเศร้าฉากเดียวโดนเพลงตลกฉากก่อนกลืน)
 FX = {"meow": ("fx-meow", 0.5, -8), "knock": ("fx-knock", 0.5, -4), "siren": ("fx-siren", 0.3, 0), "thunder": ("fx-thunder", 0, -2)}
 
-STYLE = ("Art style for EVERY image (match the attached stick-style.jpg): popular stick-figure story-video style, big round white heads, "
-         "simple expressive faces, thick clean black outlines, characters drawn as simple stick figures wearing a few colored clothing "
-         "items, flat colors, SIMPLE plain off-white or very light background with only a few line-drawn props and lots of empty space. "
-         "Landscape 16:9. No text, no letters, no speech bubbles anywhere.")
+# ลายภาพ 2 แบบ (ผู้ใช้ 2026-11-09: "มีสองโหมด คือรูปการ์ตูนแบบนี้ (แมวส้ม) กับสติ๊กแมน") ชื่อไทย, ภาพต้นแบบลายเส้น, คำสั่งลายภาพ
+STYLES = {
+    "stick": ("สติ๊กแมน", ASSETS / "stick-style.jpg",
+              "Art style for EVERY image (match the attached style-ref.jpg): popular stick-figure story-video style, big round white heads, "
+              "simple expressive faces, thick clean black outlines, characters drawn as simple stick figures wearing a few colored clothing "
+              "items, flat colors, SIMPLE plain off-white or very light background with only a few line-drawn props and lots of empty space. "
+              "Landscape 16:9. No text, no letters, no speech bubbles anywhere."),
+    "cartoon": ("การ์ตูน", ASSETS / "cartoon-style.jpg",
+                "Art style for EVERY image (match the attached style-ref.jpg): warm 2D illustrated storybook / animated-film look, soft "
+                "painterly detailed backgrounds, clean outlines, gentle cinematic lighting, slightly muted nostalgic colors, emotional and "
+                "heartfelt (not cutesy, not bright saturated anime). Landscape 16:9. No text, no letters, no speech bubbles anywhere "
+                "(signs and labels stay blank)."),
+}
+STYLE = STYLES["stick"][2]
 NONGMOR_LOOK = ("nongmor = the channel mascot Nong Mor, a little GIRL doctor (attached nongmor-girl.jpg, keep her EXACTLY): fluffy silver-white "
                 "bob hair with one ahoge curl and a pink clip, round gold glasses, doctor's head mirror on a black headband, white lab coat, "
                 "black stethoscope, orange bow tie, mint shirt, navy shorts, white sneakers")
 
-PLAN_PROMPT = """เขียนบทคลิปเรื่องยาวแนวนอน ภาษาไทย ยาวประมาณ {seconds} วินาที (บทพากย์รวมประมาณ {chars} ตัวอักษร) ภาพประกอบเป็นการ์ตูนสติ๊กแมน
+PLAN_PROMPT = """เขียนบทคลิปเรื่องยาวแนวนอน ภาษาไทย ยาวประมาณ {seconds} วินาที (บทพากย์รวมประมาณ {chars} ตัวอักษร) ภาพประกอบเป็นการ์ตูน{look}
 ผู้เล่าคือ "น้องหมอ" ตัวการ์ตูนประจำช่อง เป็นเด็กผู้หญิงหมอผมสีเงิน ใส่แว่น พูดลงท้าย ค่ะ/คะ/นะคะ
 เรื่อง: {idea}
 - เรื่องแต่งได้ แนวละครซึ้ง กินใจ ครอบครัว มิตรภาพ ลุ้น หรือเรื่องที่คนอยากฟังจนจบ (ไม่เอาแนวเอาชีวิตรอดในโลกซอมบี้) ไม่ซ้ำเรื่องเหล่านี้: {used}
@@ -56,12 +84,13 @@ PLAN_PROMPT = """เขียนบทคลิปเรื่องยาวแ
   "look" = หน้าตาและชุดเป็นภาษาอังกฤษแบบละเอียดพอวาดซ้ำให้เหมือนเดิมทุกภาพ (เพศ อายุ ทรงผม สีและแบบเสื้อผ้า ของประจำตัว)
 - "scenes"[]: "image" = ภาพของฉากเป็นภาษาอังกฤษ ใครอยู่ในภาพ (เรียกด้วย id) กำลังทำอะไร สีหน้า สถานที่ (พื้นหลังเรียบๆ),
   ใส่เฉพาะตัวละครที่อยู่ตรงนั้นจริงตามเนื้อเรื่องตอนนั้น; "cast" = รายการ id ที่อยู่ในภาพ (น้องหมอ = "nongmor");
-  "mood" = warm | tense | sad | hopeful (เพลงเปลี่ยนตามนี้ ให้เปลี่ยนตามอารมณ์เรื่องจริงๆ); "fx" = "" หรือเสียงประกอบหนึ่งอย่างจาก meow, knock, siren, thunder (ใช้น้อยๆ เฉพาะจังหวะสำคัญ);
+  "mood" = อารมณ์ของเนื้อเรื่องฉากนั้น ใช้เลือกเพลงพื้นหลัง เลือกจาก: {moods}
+  (อ่านจากสิ่งที่เกิดในฉากจริงๆ ฉากติดกันที่อารมณ์เดียวกันใช้ค่าเดียวกัน เพลงจะได้ไม่สลับถี่); "fx" = "" หรือเสียงประกอบหนึ่งอย่างจาก meow, knock, siren, thunder (ใช้น้อยๆ เฉพาะจังหวะสำคัญ);
   "lines" = บทพากย์ของฉาก
 - "description" = คำอธิบายคลิปน่ากด 2-3 ประโยค จบด้วยคำถามชวนคอมเมนต์, "hashtags" = แฮชแท็กไทย 3-5 อัน
 ตอบเป็น JSON อย่างเดียว:
 {{"title": "ชื่อคลิปน่ากด", "description": "", "hashtags": [], "characters": [{{"id": "", "name": "", "look": ""}}],
- "scenes": [{{"image": "", "cast": [], "mood": "warm", "fx": "", "lines": [""]}}]}}"""
+ "scenes": [{{"image": "", "cast": [], "mood": "everyday", "fx": "", "lines": [""]}}]}}"""
 
 
 def clean_plan(plan):
@@ -79,7 +108,8 @@ def clean_plan(plan):
         if not lines or not str(s.get("image", "")).strip():
             continue
         cast = [x for x in (re.sub(r"[^a-z0-9]", "", str(x).lower()) for x in s.get("cast") or []) if x in ids]
-        mood = s.get("mood") if s.get("mood") in MOODS else (scenes[-1]["mood"] if scenes else "warm")
+        mood = OLD_MOODS.get(s.get("mood"), s.get("mood"))
+        mood = mood if mood in MOODS else (scenes[-1]["mood"] if scenes else "everyday")
         scenes.append({"picture": str(s["image"]).strip(), "cast": cast, "mood": mood,
                        "fx": s.get("fx") if s.get("fx") in FX else "", "lines": lines})
     if not title or len(scenes) < 4:
@@ -91,13 +121,13 @@ def clean_plan(plan):
             "hashtags": tags.split() if isinstance(tags, str) else [str(t) for t in tags]}
 
 
-def write_plan(work, idea, seconds, ai, log):
+def write_plan(work, idea, seconds, ai, log, style="stick"):
     path = work / "plan.json"
     if path.is_file():  # งานค้างจากรอบก่อน ใช้บทเดิม ไม่เสียเครดิตเขียนบท/เสียงซ้ำ
         log("พบบทเดิมของงานนี้ ทำต่อจากเดิม")
         return json.loads(path.read_text(encoding="utf-8"))
     used = ", ".join(nongmor.history_titles()[-40:]) or "-"
-    prompt = PLAN_PROMPT.format(seconds=seconds, chars=seconds * CHARS_PER_SEC, idea=idea or "ไม่ได้ให้มา คิดเรื่องใหม่เอง",
+    prompt = PLAN_PROMPT.format(look="สติ๊กแมน" if style == "stick" else "ลายเส้นนิทาน", moods=", ".join(f"{k} ({v[0]})" for k, v in MOODS.items()), seconds=seconds, chars=seconds * CHARS_PER_SEC, idea=idea or "ไม่ได้ให้มา คิดเรื่องใหม่เอง",
                                 used=used, scenes=max(6, round(seconds / SCENE_SECONDS)), outro=random_outro())
     log("เขียนบทเรื่องยาว...")
     plan = clean_plan(ask_ai(prompt, ai, web=False, log=log))
@@ -154,13 +184,14 @@ def codex_batches(folder, jobs, refs, intro, log, workers=WORKERS, timeout=DRAW_
     return [n for n, _ in todo if not (folder / n).is_file()]
 
 
-def draw(work, plan, log, progress):
-    """รูปหลักตัวละคร แล้วภาพทุกฉาก (ภาพที่วาดแล้วไม่วาดซ้ำ)"""
+def draw(work, plan, log, progress, style="stick"):
+    """รูปหลักตัวละคร แล้วภาพทุกฉาก (ภาพที่วาดแล้วไม่วาดซ้ำ) style = stick | cartoon"""
     title, img = plan["title"], work / "img"
+    _, style_ref, STYLE = STYLES[style]
     img.mkdir(exist_ok=True)
     shutil.copy(NONGMOR_REF, img / "nongmor-girl.jpg")
-    shutil.copy(STYLE_REF, img / "stick-style.jpg")
-    base = [img / "nongmor-girl.jpg", img / "stick-style.jpg"]
+    shutil.copy(style_ref, img / "style-ref.jpg")
+    base = [img / "nongmor-girl.jpg", img / "style-ref.jpg"]
     looks = "\n".join(f"- {c['id']} = {c['look']}" for c in plan["characters"])
     report(progress, title, 8, f"วาดรูปหลักตัวละคร {len(plan['characters'])} ตัว")
     jobs = [(f"char-{c['id']}.png", f"Character reference sheet of {c['id']}: {c['look']}. Full body, standing, friendly neutral pose, "
@@ -200,14 +231,58 @@ def voices(work, plan, log, progress):
         report(progress, plan["title"], 55 + int(15 * (k + 1) / len(flat)), f"พากย์เสียงน้องหมอ {k + 1}/{len(flat)} ประโยค")
 
 
-def acts(scenes, starts, durs, total):
-    """ฉากติดกันที่อารมณ์เดียวกัน = เพลงเดียวกัน คืน [(ชื่อเพลง, ปรับดัง, เริ่ม, ยาว)]"""
-    out = []
+def pieces():
+    """ชื่อเพลง -> ชื่อไฟล์บน incompetech (บางเพลงชื่อไฟล์ไม่ตรงชื่อเพลง เช่น SCP-x7x.mp3)"""
+    cache = MUSIC / "pieces.json"
+    if not cache.is_file():
+        MUSIC.mkdir(parents=True, exist_ok=True)
+        cache.write_bytes(urllib.request.urlopen(urllib.request.Request(PIECES, headers={"User-Agent": USER_AGENT}), timeout=60).read())
+    return {p["title"]: p["filename"] for p in json.loads(cache.read_text(encoding="utf-8"))}
+
+
+def track(title):
+    """โหลดเพลงครั้งแรกแล้วเก็บไว้ คืน (ไฟล์, dB ที่ต้องปรับให้ดังเท่ากับ MUSIC_LEVEL)"""
+    MUSIC.mkdir(parents=True, exist_ok=True)
+    path = MUSIC / (re.sub(r'[\\/:*?"<>|]', "", title) + ".m4a")
+    if not path.is_file():
+        raw = path.with_suffix(".mp3")
+        url = "https://incompetech.com/music/royalty-free/mp3-royaltyfree/" + urllib.parse.quote(pieces()[title])
+        raw.write_bytes(urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": USER_AGENT}), timeout=120).read())
+        run([FFMPEG, "-y", "-v", "error", "-i", str(raw), "-vn", "-t", "300", "-ac", "2", "-ar", "44100", "-b:a", "160k", str(path)])
+        raw.unlink()
+    levels_file = MUSIC / "levels.json"
+    levels = json.loads(levels_file.read_text(encoding="utf-8")) if levels_file.is_file() else {}
+    if title not in levels:
+        r = subprocess.run([FFMPEG, "-hide_banner", "-i", str(path), "-af", "volumedetect", "-f", "null", "-"],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
+        levels[title] = float(re.search(r"mean_volume: (-?[\d.]+)", r.stderr).group(1))
+        save_json(levels_file, levels)
+    return path, MUSIC_LEVEL - levels[title]
+
+
+def acts(scenes, starts, total, seed=0):
+    """ฉากติดกันที่อารมณ์เดียวกัน = เพลงเดียวกัน ช่วงสั้นกว่า MIN_ACT รวมกับช่วงก่อนหน้า (ช่วงแรกรวมกับช่วงถัดไป)
+    อารมณ์เดียวกันหลายช่วงใช้เพลงคนละเพลงวนไป seed ต่างกันได้เพลงต่างกัน คืน [(ชื่อเพลง, เริ่ม, ยาว)]"""
+    groups = []
     for i, s in enumerate(scenes):
-        if out and out[-1][0] == MOODS[s["mood"]][0]:
-            continue
-        out.append((*MOODS[s["mood"]], starts[i]))
-    return [(name, db, a, (out[k + 1][2] if k + 1 < len(out) else total) - a) for k, (name, db, a) in enumerate(out)]
+        if not groups or groups[-1][0] != s["mood"]:
+            groups.append([s["mood"], starts[i]])
+    groups = [[m, a, (groups[k + 1][1] if k + 1 < len(groups) else total) - a] for k, (m, a) in enumerate(groups)]
+    merged = []
+    for g in groups:
+        if merged and (g[2] < MIN_ACT or g[0] == merged[-1][0]):
+            merged[-1][2] += g[2]
+        elif merged and merged[-1][2] < MIN_ACT:  # ช่วงแรกสั้นเกิน: ให้ช่วงนี้กินพื้นที่ช่วงแรกไปด้วย
+            g[1], g[2] = merged[-1][1], g[2] + merged[-1][2]
+            merged[-1] = g
+        else:
+            merged.append(g)
+    used, out = {}, []
+    for mood, a, length in merged:
+        titles = MOODS[mood][1]
+        out.append((titles[(seed + used.get(mood, 0)) % len(titles)], a, length))
+        used[mood] = used.get(mood, 0) + 1
+    return out
 
 
 def mix_filter(parts, fx_list):
@@ -215,7 +290,7 @@ def mix_filter(parts, fx_list):
     chain, labels = [], []
     for k, (_, db, _, length) in enumerate(parts):
         fade = min(2.5, length / 3)
-        chain.append(f"[{k + 1}:a]atrim=0:{length:.2f},asetpts=PTS-STARTPTS,volume={db + MUSIC_DB}dB,"
+        chain.append(f"[{k + 1}:a]atrim=0:{length:.2f},asetpts=PTS-STARTPTS,volume={db:.1f}dB,"
                      f"afade=in:d={min(1.5, fade):.2f},afade=out:st={length - fade:.2f}:d={fade:.2f}[m{k}]")
         labels.append(f"[m{k}]")
     chain.append("".join(labels) + f"concat=n={len(labels)}:v=0:a=1[music]")
@@ -225,7 +300,7 @@ def mix_filter(parts, fx_list):
         chain.append(f"[{len(parts) + 1 + j}:a]volume={db}dB,adelay={ms}|{ms}[f{j}]")
         fx.append(f"[f{j}]")
     chain += ["[0:a]asplit=2[story][key]",
-              "[music][key]sidechaincompress=threshold=0.05:ratio=8:attack=40:release=700[ducked]",
+              "[music][key]sidechaincompress=threshold=0.05:ratio=3:attack=40:release=600[ducked]",
               f"[story][ducked]{''.join(fx)}amix=inputs={2 + len(fx)}:duration=first:normalize=0,alimiter=limit=0.95[a]"]
     return ";".join(chain)
 
@@ -262,44 +337,60 @@ def cut(work, plan, log, progress):
     (tmp / "list.txt").write_text("".join(f"file '{p.as_posix()}'\n" for p in parts), encoding="utf-8")
     story = tmp / "story.mp4"
     run([FFMPEG, "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(tmp / "list.txt"), "-c", "copy", str(story)])
+    plan["starts"] = starts  # เก็บไว้ใส่เพลงใหม่ทีหลังจากไฟล์เสียงพากย์ล้วน
+    clip = work / "recap.mp4"
+    return clip, score(story, clip, scenes, starts, seed=int(hashlib.sha1(work.name.encode()).hexdigest(), 16) % 97)
+
+
+def score(story, clip, scenes, starts, seed=0):
+    """ใส่เพลงตามอารมณ์ + เสียงประกอบ ลงคลิปที่มีแต่เสียงพากย์ คืน (ชื่อเพลงที่ใช้, เสียงประกอบที่ใช้)"""
     total = duration(story)
-    music = acts(scenes, starts, durs, total)
+    music = [(t, *track(t)[1:], a, length) for t, a, length in acts(scenes, starts, total, seed)]
     fx = [(FX[s["fx"]][2], starts[i] + FX[s["fx"]][1]) for i, s in enumerate(scenes) if s["fx"]]
     ins = ["-i", str(story)]
     for name, *_ in music:
-        ins += ["-stream_loop", "-1", "-i", str(AUDIO / f"{name}.m4a")]
-    for i, s in enumerate(scenes):
+        ins += ["-stream_loop", "-1", "-i", str(track(name)[0])]
+    for s in scenes:
         if s["fx"]:
             ins += ["-i", str(AUDIO / f"{FX[s['fx']][0]}.m4a")]
-    clip = work / "recap.mp4"
     run([FFMPEG, "-y", "-v", "error", *ins, "-filter_complex", mix_filter(music, fx), "-map", "0:v", "-map", "[a]",
          "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-t", f"{total:.2f}", str(clip)])
-    used = {m[0] for m in music} | {FX[s["fx"]][0] for s in scenes if s["fx"]}
-    return clip, used
+    return list(dict.fromkeys(m[0] for m in music)), sorted({FX[s["fx"]][0] for s in scenes if s["fx"]})
 
 
 def credits(used):
-    names = {"m1-warm": "Heartwarming", "m2-worry": "Apprehension", "m3-sad": "Touching Moments Two", "m4-end": "Healing",
-             "fx-meow": "cat meowing", "fx-siren": "Ambulance", "fx-knock": "Door knocker", "fx-thunder": "truenos"}
+    """used = (ชื่อเพลง, เสียงประกอบ) -> บรรทัดเครดิตที่ไลเซนส์บังคับ"""
+    songs, fx = used
+    names = {"fx-meow": "cat meowing", "fx-siren": "Ambulance", "fx-knock": "Door knocker", "fx-thunder": "truenos"}
     lines = (AUDIO / "เครดิต.txt").read_text(encoding="utf-8").splitlines()
-    return [l for l in lines if any(names[u] in l for u in used)]
+    # รวมเป็นบรรทัดเดียว: แคปชัน TikTok จำกัด 2,200 ตัวอักษร (เครดิตบรรทัดละเพลงเกินเมื่อมี 10 เพลงขึ้นไป)
+    out = [f"เพลง: {', '.join(songs)} โดย Kevin MacLeod (incompetech.com) สัญญาอนุญาต CC BY 4.0 creativecommons.org/licenses/by/4.0/"] if songs else []
+    sounds = [l for l in lines if any(names[f] in l for f in fx)]
+    if sounds:  # "เสียง: ชื่อไฟล์ — ผู้สร้าง — สัญญา — ลิงก์" -> "ชื่อ โดย ผู้สร้าง (สัญญา)"
+        parts = [l.removeprefix("เสียง: ").split(" — ") for l in sounds]
+        out.append("เสียงประกอบจาก Wikimedia Commons: " + ", ".join(f"{p[0]} โดย {p[1]} ({p[2]})" for p in parts if len(p) >= 3))
+    return out
 
 
-def make_longstory(idea="", seconds=0, log=print, ai="auto", progress=None, **_):
-    """คืน (path ของไฟล์ final, plan)"""
+def make_longstory(idea="", seconds=0, log=print, ai="auto", progress=None, style="stick", **_):
+    """style = stick (สติ๊กแมน) | cartoon (การ์ตูนลายเส้นนิทาน) คืน (path ของไฟล์ final, plan)"""
     idea = (idea or "").strip()
     seconds = seconds or AUTO_SECONDS
-    report(progress, idea[:60] or "เรื่องยาว สติ๊กแมน", 0, "เขียนบท")
-    # ไม่ใส่ไอเดีย: มีงานค้างที่ไม่ได้ใส่ไอเดียเหมือนกัน ทำต่อก่อน (ภาพ/เสียงที่ทำแล้วไม่เสียซ้ำ)
-    resume = [p.parent for p in sorted(OUT.glob("long-*/plan.json"))
-              if not idea and (p.parent / "idea.txt").is_file() and (p.parent / "idea.txt").read_text(encoding="utf-8") == ""]
-    work = resume[0] if resume else OUT / ("long-" + hashlib.sha1((idea or datetime.now().isoformat()).encode()).hexdigest()[:10])
+    report(progress, idea[:60] or f"เรื่องยาว {STYLES[style][0]}", 0, "เขียนบท")
+    # ไม่ใส่ไอเดีย: มีงานค้างลายภาพเดียวกันที่ไม่ได้ใส่ไอเดีย ทำต่อก่อน (ภาพ/เสียงที่ทำแล้วไม่เสียซ้ำ)
+    # งานเก่าก่อนมีลายภาพ (ไม่มี style.txt) = สติ๊กแมน
+    same = lambda d: (d / "idea.txt").is_file() and (d / "idea.txt").read_text(encoding="utf-8") == "" and (
+        (d / "style.txt").read_text(encoding="utf-8") if (d / "style.txt").is_file() else "stick") == style
+    resume = [p.parent for p in sorted(OUT.glob("long-*/plan.json")) if not idea and same(p.parent)]
+    seed = (idea + style) if idea else datetime.now().isoformat()
+    work = resume[0] if resume else OUT / ("long-" + hashlib.sha1(seed.encode()).hexdigest()[:10])
     work.mkdir(parents=True, exist_ok=True)
     (work / "idea.txt").write_text(idea, encoding="utf-8")
-    plan = write_plan(work, idea, seconds, ai, log)
+    (work / "style.txt").write_text(style, encoding="utf-8")
+    plan = write_plan(work, idea, seconds, ai, log, style)
     title = plan["title"]
     report(progress, title, 5, f"ได้บทแล้ว {len(plan['scenes'])} ฉาก")
-    draw(work, plan, log, progress)
+    draw(work, plan, log, progress, style)
     voices(work, plan, log, progress)
     clip, used = cut(work, plan, log, progress)
     report(progress, title, 95, "ย้ายไปโฟลเดอร์ final")
@@ -310,14 +401,19 @@ def make_longstory(idea="", seconds=0, log=print, ai="auto", progress=None, **_)
     keep.mkdir(parents=True, exist_ok=True)
     for p in (work / "img").glob("char-*.png"):
         shutil.copy(p, keep / p.name)
+    # เก็บภาพ+เสียงพากย์ล้วน (ยังไม่ใส่เพลง) ไว้เปลี่ยนเพลงทีหลังได้โดยไม่เสียเครดิตเสียงซ้ำ (finalize ลบโฟลเดอร์งาน)
+    STEMS.mkdir(parents=True, exist_ok=True)
+    shutil.copy(work / "cut" / "story.mp4", STEMS / f"{work.name}.mp4")
+    save_json(STEMS / f"{work.name}.json", plan)
     out = finalize(clip, plan, work.name, "เรื่องยาว", idea or title, "-")
     if cover:
         cover.replace(out.with_name(out.stem + ".cover.png"))
     txt = out.with_suffix(".txt")
     rest = txt.read_text(encoding="utf-8").split("\n", 1)[1] if txt.is_file() else ""
     notes = [f"เสียงพากย์: ElevenLabs (เสียงน้องหมอ, {nongmor.VOICE_MODEL})", f"ภาพ: วาดด้วย Codex · รูปหลักตัวละครอยู่ที่ {keep.relative_to(nongmor.ROOT)}",
-             "เพลงและเสียงประกอบ (ต้องใส่เครดิตในคำอธิบาย):\n" + "\n".join(credits(used))]
-    txt.write_text(nongmor.post_text(plan) + "\n\nเพลง: Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 3.0"
+             f"เปลี่ยนเพลงทีหลังได้จากไฟล์เสียงพากย์ล้วน: {(STEMS / work.name).relative_to(nongmor.ROOT)}.mp4"]
+    # เครดิตเพลง/เสียงประกอบอยู่ส่วนที่โพสต์ เพราะ CC BY บังคับให้ใส่ในคำอธิบาย
+    txt.write_text(nongmor.post_text(plan) + "\n\nเพลงและเสียงประกอบ:\n" + "\n".join(credits(used))
                    + "\n\n----- ข้างล่างนี้ไม่ต้องโพสต์ -----\n" + rest.lstrip("\n") + "\n" + "\n\n".join(notes) + "\n", encoding="utf-8")
     report(progress, title, 98, "คลิปพร้อมแล้ว · เพิ่มในรายการล่าสุด", path=out)
     try:

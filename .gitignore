@@ -56,3 +56,6 @@ EXCLUDED-VIDEOS.txt
 # 2026-11-01: ไฟล์ชั่วคราวของงานล่าสุดในตัววาด และไฟล์สำรองตอนติดตั้ง
 doctor-kid/clip/
 .installed-new-bak-*.txt
+
+# เพลงเรื่องยาวที่โหลดจาก incompetech ตอนใช้ครั้งแรก (longstory.track)
+doctor-kid/assets/story-audio/music/

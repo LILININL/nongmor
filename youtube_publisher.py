@@ -119,7 +119,11 @@ def upload(clip, channel, when, mode, progress=None):
         raise UploadRejected('ช่อง YouTube ที่เชื่อมเปลี่ยนไปจากคิวเดิม กรุณาตรวจช่องก่อนส่ง')
     credentials = Credentials.from_authorized_user_info(config['credentials'], SCOPES)
     if not credentials.valid:
-        credentials.refresh(Request())
+        from google.auth.exceptions import RefreshError
+        try:
+            credentials.refresh(Request())
+        except RefreshError as e:  # ยังไม่ได้อัปอะไร: ส่งใหม่ได้หลังเชื่อมใหม่ (แอป OAuth โหมด Testing โทเคนหมดอายุใน 7 วัน)
+            raise UploadRejected('สิทธิ์ YouTube หมดอายุหรือถูกยกเลิก กรุณากด "เชื่อม YouTube สำหรับคลิปทั่วไป" ใหม่แล้วส่งอีกครั้ง') from e
         save_json(SETTINGS, {**config, 'credentials': json.loads(credentials.to_json())})
     path = regular_video(clip['path'], progress)
     with build('youtube', 'v3', credentials=credentials, cache_discovery=False) as service:

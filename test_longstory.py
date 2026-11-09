@@ -2,6 +2,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import longstory
 from recap import FFMPEG, duration, run
@@ -19,7 +20,7 @@ class CleanPlan(unittest.TestCase):
                                                 scene([], mood="sad"), scene(["สาม"], fx="boom"), scene(["สี่"], mood="sad", fx="meow")]})
         self.assertEqual([c["id"] for c in plan["characters"]], ["uncle"])  # ไม่มี look = ตัดทิ้ง
         self.assertEqual(len(plan["scenes"]), 4)  # ฉากไม่มีบทถูกตัด
-        self.assertEqual(plan["scenes"][1]["mood"], "warm")  # อารมณ์ไม่รู้จัก = ตามฉากก่อน
+        self.assertEqual(plan["scenes"][1]["mood"], "touching")  # อารมณ์ไม่รู้จัก = ตามฉากก่อน (warm ชื่อเก่า = touching)
         self.assertEqual(plan["scenes"][1]["cast"], ["uncle"])
         self.assertEqual(plan["scenes"][2]["fx"], "")
         self.assertIn("ค่าอาหารแมว", plan["scenes"][-1]["lines"][-1])
@@ -31,12 +32,39 @@ class CleanPlan(unittest.TestCase):
             longstory.clean_plan({"title": "x", "scenes": [scene(["a"])]})
 
 
+class Styles(unittest.TestCase):
+    def test_both_styles_have_small_reference(self):
+        for key, (name, ref, prompt) in longstory.STYLES.items():
+            self.assertTrue(ref.is_file(), key)
+            self.assertLess(ref.stat().st_size, 200_000)  # ไฟล์ใหญ่ทำ Codex เชื่อมต่อหลุดค้าง
+            self.assertIn("style-ref.jpg", prompt)
+
+
 class Acts(unittest.TestCase):
-    def test_groups_moods(self):
-        scenes = [{"mood": m} for m in ("warm", "warm", "tense", "sad", "sad", "hopeful")]
-        out = longstory.acts(scenes, [0, 10, 20, 30, 40, 50], [10] * 6, 60)
-        self.assertEqual([(a[0], a[2], a[3]) for a in out],
-                         [("m1-warm", 0, 20), ("m2-worry", 20, 10), ("m3-sad", 30, 20), ("m4-end", 50, 10)])
+    def test_groups_moods_and_merges_short(self):
+        moods = ("everyday", "everyday", "tense", "sad", "sad", "sad", "touching", "tense", "tense", "hopeful", "hopeful")
+        starts = [0, 15, 30, 40, 55, 70, 85, 95, 110, 125, 140]
+        out = longstory.acts([{"mood": m} for m in moods], starts, 160)
+        song = lambda m, k=0: longstory.MOODS[m][1][k]
+        # tense แรก (10 วิ) และ touching (10 วิ) สั้นเกิน รวมกับช่วงก่อนหน้า · tense ช่วงที่สองได้เพลงที่สองของอารมณ์นั้น
+        self.assertEqual(out, [(song("everyday"), 0, 40), (song("sad"), 40, 55), (song("tense"), 95, 30), (song("hopeful"), 125, 35)])
+
+    def test_short_first_act_joins_next(self):
+        out = longstory.acts([{"mood": "funny"}, {"mood": "sad"}], [0, 5], 60)
+        self.assertEqual(out, [(longstory.MOODS["sad"][1][0], 0, 60)])
+
+    def test_seed_rotates_tracks(self):
+        a = longstory.acts([{"mood": "sad"}], [0], 60, seed=0)[0][0]
+        b = longstory.acts([{"mood": "sad"}], [0], 60, seed=1)[0][0]
+        self.assertNotEqual(a, b)
+
+    def test_old_mood_names_still_load(self):
+        plan = longstory.clean_plan({"title": "x", "scenes": [scene(["a"], mood="warm")] * 4})
+        self.assertEqual(plan["scenes"][0]["mood"], "touching")
+
+    def test_every_track_exists_on_incompetech_list(self):
+        names = {t for _, titles in longstory.MOODS.values() for t in titles}
+        self.assertEqual(len(names), 3 * len(longstory.MOODS))
 
 
 class CutRender(unittest.TestCase):
@@ -48,16 +76,21 @@ class CutRender(unittest.TestCase):
             for i, color in enumerate(("red", "blue", "green"), 1):
                 run([FFMPEG, "-y", "-v", "error", "-f", "lavfi", "-i", f"color={color}:s=600x400", "-frames:v", "1", str(work / "img" / f"{i:02d}.png")])
             run([FFMPEG, "-y", "-v", "error", "-f", "lavfi", "-i", "sine=f=440:d=1.2", str(work / "voice" / "a.mp3")])
+            song = work / "song.m4a"  # แทนเพลงจริง ไม่ต้องโหลดจากเน็ตตอนเทสต์
+            run([FFMPEG, "-y", "-v", "error", "-f", "lavfi", "-i", "sine=f=220:d=3", "-c:a", "aac", str(song)])
             plan = {"title": "ทดสอบ", "scenes": [
-                {"voices": ["a.mp3"], "mood": "warm", "fx": ""},
+                {"voices": ["a.mp3"], "mood": "everyday", "fx": ""},
                 {"voices": ["a.mp3", "a.mp3"], "mood": "sad", "fx": "meow"},
                 {"voices": ["a.mp3"], "mood": "sad", "fx": "knock"}]}
             (work / "img" / "02.png").unlink()  # ภาพขาด = ใช้ภาพฉากก่อนหน้า
-            clip, used = longstory.cut(work, plan, print, None)
+            with patch.object(longstory, "track", return_value=(song, -3.0)), patch.object(longstory, "MIN_ACT", 1):
+                clip, used = longstory.cut(work, plan, print, None)
             self.assertTrue(clip.is_file())
             self.assertGreater(duration(clip), 7)
-            self.assertEqual(used, {"m1-warm", "m3-sad", "fx-meow", "fx-knock"})
-            self.assertEqual(len(longstory.credits(used)), 4)
+            self.assertEqual(len(used[0]), 2)  # 2 อารมณ์ = 2 เพลง
+            self.assertEqual(used[1], ["fx-knock", "fx-meow"])
+            self.assertEqual(len(longstory.credits(used)), 2)  # เพลงบรรทัดเดียว + เสียงประกอบบรรทัดเดียว (แคปชัน TikTok จำกัดความยาว)
+            self.assertIn("Kevin MacLeod", longstory.credits(used)[0])
 
 
 if __name__ == "__main__":

@@ -37,6 +37,7 @@ import youtube_publisher
 import nongmor
 
 from catmeme import make_memes
+import longstory
 from longstory import make_longstory
 from nongmor import make_doctor, make_doctor_anime, make_doctor_auto, make_doctor_story, pending_clips, publish_pending
 from recap import FINAL, MAC, SECONDS, load_text, make_anime
@@ -330,8 +331,8 @@ def go_doctor(topic, seconds, voice, ai):
     yield from _run(make_doctor, topic, seconds, voice, ai, with_logs=True)
 
 
-def go_long(idea, seconds, voice, ai):
-    yield from _run(make_longstory, idea, seconds, voice, ai, with_logs=True)
+def go_long(idea, seconds, voice, ai, style="stick"):
+    yield from _run(make_longstory, idea, seconds, voice, ai, with_logs=True, style=style)
 
 
 def go_meme(count, seconds, voice, ai):
@@ -484,14 +485,18 @@ with gr.Blocks(title="สตูดิโอคลิป · น้องหมอ
                             doctor_btn = gr.Button("ให้น้องหมออธิบาย", variant="primary", size="lg")
                             gr.HTML('<p class="hint">ภาพจริงค้นจากเว็บข่าวก่อน ไม่เจอค่อยใช้ Wikipedia/คลังภาพฟรี ไม่ใช้เครดิตวาดภาพ AI · เสียงน้องหมอจาก ElevenLabs (ใช้เครดิต) · '
                                     'ต้องมีไฟล์ elevenlabs-key.txt</p>')
-                        with gr.Tab("เรื่องยาว สติ๊กแมน"):
-                            long_idea = gr.Textbox(label="ไอเดียเรื่อง", lines=3,
-                                                   info="เว้นว่างได้ AI จะแต่งเรื่องแนวละครซึ้ง กินใจ หรือลุ้นให้เอง",
-                                                   placeholder="เช่น แมวจรที่รอเจ้าของหน้าร้าน, จดหมายจากแม่ที่ส่งไม่ถึง")
-                            long_btn = gr.Button("ให้น้องหมอเล่าเรื่องยาว", variant="primary", size="lg")
-                            gr.HTML('<p class="hint">คลิปแนวนอน 16:9 ยาวราว 5 นาที (ตั้งเวลาเองได้ในตั้งค่าเพิ่มเติม) · ภาพสติ๊กแมนพื้นเรียบ วาดด้วย Codex '
-                                    '(วาดรูปหลักตัวละครก่อน แล้ววาดทุกฉากพร้อมกัน 4 ตัว ราว 10-20 นาที ใช้โควตา Codex) · เสียงน้องหมอจาก ElevenLabs (ใช้เครดิต) · '
-                                    'เพลงเปลี่ยนตามอารมณ์เรื่อง + เสียงประกอบ · ไม่ตั้งเวลาโพสต์ให้ ดูคลิปก่อนแล้วกดโพสต์เองในคลังคลิป</p>')
+                        long_tabs = []  # เรื่องยาว 2 ลายภาพ (ผู้ใช้ 2026-11-09): การ์ตูนลายเส้นนิทาน กับ สติ๊กแมน
+                        for long_style, long_look in (("cartoon", "ภาพการ์ตูนลายเส้นนิทาน พื้นหลังละเอียด โทนอบอุ่น"),
+                                                      ("stick", "ภาพสติ๊กแมนพื้นเรียบ")):
+                            with gr.Tab(f"เรื่องยาว {longstory.STYLES[long_style][0]}"):
+                                long_idea = gr.Textbox(label="ไอเดียเรื่อง", lines=3,
+                                                       info="เว้นว่างได้ AI จะแต่งเรื่องแนวละครซึ้ง กินใจ หรือลุ้นให้เอง",
+                                                       placeholder="เช่น แมวจรที่รอเจ้าของหน้าร้าน, จดหมายจากแม่ที่ส่งไม่ถึง")
+                                long_btn = gr.Button("ให้น้องหมอเล่าเรื่องยาว", variant="primary", size="lg")
+                                gr.HTML(f'<p class="hint">คลิปแนวนอน 16:9 ยาวราว 5 นาที (ตั้งเวลาเองได้ในตั้งค่าเพิ่มเติม) · {long_look} วาดด้วย Codex '
+                                        '(วาดรูปหลักตัวละครก่อน แล้ววาดทุกฉากพร้อมกัน 4 ตัว ราว 10-20 นาที ใช้โควตา Codex) · เสียงน้องหมอจาก ElevenLabs (ใช้เครดิต) · '
+                                        'AI เลือกเพลงตามอารมณ์ของแต่ละฉาก (9 อารมณ์ เพลง Kevin MacLeod) + เสียงประกอบ · ไม่ตั้งเวลาโพสต์ให้ ดูคลิปก่อนแล้วกดโพสต์เองในคลังคลิป</p>')
+                            long_tabs.append((long_btn, partial(go_long, style=long_style), [long_idea]))
                         with gr.Tab("มีมแมว"):
                             meme_count = gr.Slider(1, 10, value=1, step=1, label="จำนวนคลิป")
                             meme_btn = gr.Button("ทำคลิปรวมแมวตลก", variant="primary", size="lg")
@@ -640,7 +645,7 @@ with gr.Blocks(title="สตูดิโอคลิป · น้องหมอ
         (auto_btn, go_auto, [count, genre, *duration, voice, ai, auto_post]),
         (doctor_btn, go_doctor, [doctor_topic, *duration, voice, ai]),
         (meme_btn, go_meme, [meme_count, *duration, voice, ai]),
-        (long_btn, go_long, [long_idea, *duration, voice, ai]),
+        *[(b, handler, [*ins, *duration, voice, ai]) for b, handler, ins in long_tabs],
     ]:
         create_button.click(timed(handler, inputs.index(clip_hours)), inputs, [status, create_console], concurrency_id='clips', show_progress='hidden').then(
             clip_library.catalog, None, library_data, queue=False, show_progress='hidden')
