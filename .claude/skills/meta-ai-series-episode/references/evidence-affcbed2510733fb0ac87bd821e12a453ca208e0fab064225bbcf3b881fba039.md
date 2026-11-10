@@ -1,0 +1,1 @@
+assistant: Ep 5 is rewritten with no poisoning talk. Opening a new chat in Meta AI and typing the prompt in.

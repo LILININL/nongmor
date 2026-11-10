@@ -1,0 +1,1 @@
+{"type":"last-prompt","lastPrompt":"เอาเป็น ทำให้ถึงตอนที่ 20 แล้วโหลดลงมารอบเดียวแล้วอัพขึ้น buffer ให้ผมหน่อย","leafUuid":"833afd8d-b8e0-4a26-882e-82850aee88f3","sessionId":"75d9cb00-ab5e-44e7-a539-33b59c3c6bb0"}
