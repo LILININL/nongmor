@@ -60,3 +60,4 @@ doctor-kid/clip/
 # เพลงเรื่องยาวที่โหลดจาก incompetech ตอนใช้ครั้งแรก (longstory.track)
 doctor-kid/assets/story-audio/music/
 buffer-key.txt
+.claude/autoharness/
