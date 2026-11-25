@@ -1,0 +1,16 @@
+Use your image generation tool to draw 12 storyboard images for a Thai survival story video. Save them in the current directory as 01.png, 02.png ... 12.png (one file per scene, in order). Do not write any other files except those PNGs.
+Main character: the kid in the attached reference image nongmor-chibi.png. Keep the character EXACTLY the same in every image: chibi kid doctor, big head, fluffy silver-white hair with an ahoge, big blue eyes, round gold glasses, doctor's head mirror on a black headband, oversized white lab coat, black stethoscope, orange bow tie, mint shirt, navy shorts, white sneakers with cat faces. Clothes may look a bit dirty/wet after the shipwreck but the design must not change.
+Art style for ALL images (keep identical across all 12): 2D cartoon storybook illustration, clean bold outlines, soft cel shading, rich detailed painted backgrounds, cinematic lighting, landscape 16:9 (1536x1024 or similar). No text, no letters, no logos, no speech bubbles. Leave the top 15% of the image free of important details (a game HUD is overlaid there).
+Scenes (same deserted tropical island, keep the location consistent):
+01. wide beach at dawn, kid lying face-down on wet sand, broken boat pieces scattered, waves 
+02. kid sitting up on beach, looking around confused, empty ocean horizon, no boats 
+03. close-up of kid's hands opening a small soaked backpack, items laid on sand: half water bottle, one pack of crackers, pocket knife, lighter 
+04. kid standing under harsh midday sun, sweating, holding nearly empty water bottle, squinting 
+05. kid at the edge of a dark dense jungle, looking nervously into the trees, beach behind 
+06. kid walking inside jungle, big leaves, shafts of light, kid stops and listens with hand behind ear 
+07. small clear stream between rocks in jungle, kid kneeling happily beside it 
+08. kid examining water closely, thinking pose, lighter and empty bottle in hands 
+09. kid building small campfire near the stream, metal can of water over the fire, smoke rising 
+10. kid drinking from bottle with relieved smile, campfire glowing, sunset light through trees 
+11. night, kid sitting by fire hugging knees, dark jungle behind, two glowing eyes in the bushes 
+12. dark title-card style frame: fire embers, glowing eyes in darkness 

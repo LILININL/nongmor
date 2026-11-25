@@ -1,0 +1,17 @@
+﻿[Script Info]
+PlayResX: 1080
+PlayResY: 1920
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, BorderStyle, Outline, Shadow, Alignment, MarginV
+Style: Sub,Leelawadee UI,64,&H00FFFFFF,&H00000000,&H80000000,1,1,5,2,2,360
+Style: Title,Leelawadee UI,92,&H0000D7FF,&H00000000,&H80000000,1,1,7,3,8,170
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.10,0:00:02.38,Sub,,0,0,0,,เพดานรั่ว ที่นอนเก่า
+Dialogue: 0,0:00:02.38,0:00:04.66,Sub,,0,0,0,,นี่มันไม่ใช่ห้องฉันนี่นา
+Dialogue: 0,0:00:05.07,0:00:07.65,Sub,,0,0,0,,ความทรงจำใครไหลเข้ามา
+Dialogue: 0,0:00:07.65,0:00:10.24,Sub,,0,0,0,,หลินเฟิงมี่ อายุสิบสี่
+Dialogue: 0,0:00:10.24,0:00:12.83,Sub,,0,0,0,,ชื่อเดียวกับฉันเลย
+Dialogue: 0,0:00:00.00,0:00:13.03,Title,,0,0,0,,หลินเฟิงมี่

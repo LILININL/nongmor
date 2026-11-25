@@ -1,0 +1,6 @@
+Use your image generation tool to REDRAW 2 scenes of an existing storyboard. Overwrite ONLY the files for the scenes listed below. Do not write any other files.
+Attached references (already-final images from the same story): ref-03.jpg shows Uncle Perm, ref-06.jpg shows Uncle Perm with the cat Khao Tang, ref-13.jpg shows the schoolgirl Fai. Match their character designs, the setting, and the art style EXACTLY (warm painterly storybook look, muted nostalgic colors, landscape 16:9, no text anywhere).
+VERY IMPORTANT: Uncle Perm's son (young man in a light blue shirt) must NOT appear in ANY of these 6 images - he lives far away in Bangkok at this point of the story. No umbrella-holding helpers. Only the characters listed for each scene may appear (background strangers are fine only where stated).
+08. Evening: Uncle Perm coughing into his fist behind the cart, tired and pale, the orange cat watching him with worried eyes, schoolgirl Fai standing in front of the cart looking concerned. No son.
+12. Morning: the orange cat scratching and meowing at the closed wooden door of Uncle Perm's old wooden house, schoolgirl Fai in uniform running toward the door. The noodle cart parked unused beside the house. No son, nobody else.
+Save each file right after it is generated, as 08.png and 12.png.

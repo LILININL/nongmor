@@ -1,0 +1,28 @@
+Use your image generation tool to draw 18 storyboard images for an emotional Thai short drama video. Save them in the current directory as 01.png, 02.png ... 18.png (one file per scene, in order). Do not write any other files.
+Art style for ALL images (identical across all 18): warm 2D illustrated storybook / animated-film look, soft painterly backgrounds, clean outlines, gentle cinematic lighting, slightly muted nostalgic colors, emotional and heartfelt (not cutesy, not bright saturated anime). Landscape 16:9 (1536x1024 or similar). No text, no letters, no logos, no speech bubbles anywhere (if a jar tag or sign appears, keep it blank or unreadable).
+Setting: a small old neighborhood soi in Thailand (shophouses, tangled power lines, tin awnings, potted plants), Uncle Perm's old one-story wooden house.
+Characters - keep each one EXACTLY the same design in every image:
+- Uncle Perm: thin Thai man about 65, short grey hair, kind wrinkled face, white sleeveless undershirt, red-and-white checkered pha khao ma cloth on his shoulder, navy blue apron, dark trousers, sandals.
+- Khao Tang: skinny orange tabby cat, white chest, notched left ear, amber eyes.
+- Fai: Thai schoolgirl about 9, white school blouse, navy skirt, black hair in two pigtails.
+- Ek: Uncle Perm's son, Thai man about 30, short black hair, light blue office shirt, dark trousers.
+- Nong Mor (only scenes 01 and 18): the kid in the attached reference image nongmor-chibi.png, exact same design (silver-white fluffy hair with ahoge, round gold glasses, head mirror on black headband, oversized white lab coat, stethoscope, orange bow tie, mint shirt, navy shorts, white cat-face sneakers) drawn in his chibi style but lit to match the scene.
+Draw them one after another and save each file right after it is generated. Scenes:
+01. Nong Mor (the mascot) sitting on a small stool beside an old Thai noodle cart at dusk, warm street lights, cozy storyteller pose, smiling softly 
+02. Old Thai man Uncle Perm pushing a small wooden noodle cart at the corner of a narrow Thai soi in the evening, steam rising from the pot, shophouses 
+03. Uncle Perm eating alone at a small table in an old wooden house at night, one plate, an old framed photo of his late wife and a young son on the wall 
+04. Heavy rain at night, the noodle cart under a tin awning, a skinny wet orange tabby cat with white chest and a notched left ear hiding under the cart, shivering, one paw hurt 
+05. Uncle Perm crouching, gently offering small meatballs on a little plate to the wet orange cat under the cart, rain behind, warm lamp light 
+06. Close-up of Uncle Perm smiling and gently stroking the orange cat's head, the cat leaning into his hand, cozy 
+07. Evening, the orange cat sitting proudly on top of the noodle cart like a shop mascot, customers smiling, a schoolgirl with two pigtails laughing and pointing at the cat 
+08. Uncle Perm coughing into his fist behind the cart, looking tired and pale, the orange cat watching him with worried eyes, the schoolgirl looking concerned 
+09. Uncle Perm at home at night dropping coins into a big glass jar labeled with a handwritten paper tag, the orange cat sleeping beside him, single bulb light 
+10. Empty soi corner at 5 pm, no noodle cart, the orange cat sitting alone at the usual spot looking down the street, long shadows 
+11. Rainy night, the orange cat still sitting at the empty corner, soaked, refusing to leave, the schoolgirl watching from her window across the street 
+12. Morning, the orange cat scratching and meowing loudly at the closed wooden door of Uncle Perm's house, the schoolgirl in uniform running toward it 
+13. Inside the dim house, the schoolgirl at the doorway with hands over her mouth in shock, Uncle Perm lying weakly on the floor near his bed, the cat rushing to him 
+14. Hospital room, Uncle Perm asleep in bed with an oxygen line, his son Ek in a light blue work shirt sitting beside him holding his hand, eyes red with tears 
+15. Ek alone in his father's old house, holding the big glass coin jar, reading the handwritten tag, shocked and tearful, the orange cat sitting at his feet looking up 
+16. Close-up of Ek crying, hugging the coin jar to his chest, sitting on the floor of the old house, warm afternoon light through the window 
+17. Weeks later, sunny evening at the soi corner, Ek wearing his father's blue apron cooking noodles at the cart, Uncle Perm healthier sitting on a stool beside him with the orange cat on his lap, the schoolgirl smiling 
+18. Nong Mor (the mascot) sitting beside the orange cat at the noodle cart at night, warm lights, gentle smile, looking at the viewer 
