@@ -716,14 +716,27 @@
       else if (s.curve) B.curve(pts, o); else B.poly(pts, o);
       if (s.opt) for (let k = n0; k < B.ops.length; k++) B.ops[k].opt = true; // detail strokes the schedule may skip
     }
-    for (const l of (d.labels || []).slice(0, 4)) if (l && l.t) { const [x, y] = LP(l); B.lab(String(l.t).slice(0, 24), x, y, 420, clamp(l.s || 50, 28, 90), { c: l.c != null ? col(l.c) : INK, weight: 700 }); }
+    // labels all land in one strip under the drawing, so two with close x overprinted each other: sort by x, push apart, fit the board
+    const ls = (d.labels || []).slice(0, 4).filter((l) => l && l.t).map((l) => { const [x, y] = LP(l), t = String(l.t).slice(0, 24), s = clamp(l.s || 50, 28, 90); return { l, t, x, y, s, w: Math.min(420, glen(t) * s * 0.62) }; }).sort((a, b) => a.x - b.x);
+    spreadLabels(ls, 40, 400);
+    for (const q of ls) B.lab(q.t, q.x, q.y, 420, q.s, { c: q.l.c != null ? col(q.l.c) : INK, weight: 700 });
   };
+  // in place: no two labels' [x-w/2, x+w/2] overlap (gap apart), all inside [-lim, lim]; shrinks them when the row is too long
+  function spreadLabels(ls, gap, lim) {
+    const tot = ls.reduce((a, q) => a + q.w, 0) + gap * Math.max(0, ls.length - 1);
+    if (tot > lim * 2) { const f = (lim * 2 - gap * (ls.length - 1)) / (tot - gap * (ls.length - 1)); for (const q of ls) { q.s *= f; q.w *= f; } }
+    for (let j = 1; j < ls.length; j++) ls[j].x = Math.max(ls[j].x, ls[j - 1].x + (ls[j - 1].w + ls[j].w) / 2 + gap);
+    const over = ls.length ? ls[ls.length - 1].x + ls[ls.length - 1].w / 2 - lim : 0;
+    if (over > 0) for (const q of ls) q.x -= over;
+    for (let j = 0; j < ls.length; j++) ls[j].x = Math.max(ls[j].x, (j ? ls[j - 1].x + (ls[j - 1].w + ls[j].w) / 2 + gap : -lim + ls[j].w / 2));
+  }
+  T.custom.spread = spreadLabels;
   T.custom.ok = customOk;
   T.word = (B, L) => { const w = str(L[0]) || '?'; B.lab(w, 0, -20, 780, 110, { weight: 700, c: B.pal[0] }); B.under(0, 85, Math.min(700, 100 + w.length * 40), B.pal[1]); const ic = guessIcon(w); if (ic) B.icon(ic, B.pick([-300, 300]), -190, 130); B.extras([[-330, 170], [330, 170], [0, -210]], 2); };
   T.question = (B, L) => { B.curve([[-60, -120], [-50, -200], [20, -225], [80, -180], [60, -110], [0, -70], [0, 5]], { w: 22, c: B.pal[0] }); B.circ(0, 60, 16, { f: B.pal[0], c: B.pal[0] }); for (const [x, y, s] of [[-260, -120, 0.4], [270, -60, 0.5], [-200, 80, 0.3]]) B.icon('question', x, y, 200 * s); B.lab(str(L[0]), 0, 200, 760, 52); };
   T.warning = (B, L) => { B.loop([[0, -230], [200, 110], [-200, 110]], { f: YEL, w: 9, smooth: false }); B.line(0, -130, 0, 10, { w: 24 }); B.circ(0, 60, 15, { f: INK }); B.lab(str(L[0]), 0, 200, 760, 52, { c: RED }); B.extras([[-300, -150], [300, -150]], 2); };
   T.burst = (B, L) => { const P = []; for (let j = 0; j < 22; j++) { const q = (j / 22) * Math.PI * 2, r = j % 2 ? 210 : 280 + B.rnd(-30, 30); P.push([Math.cos(q) * r * 1.3, Math.sin(q) * r * 0.85]); } B.loop(P, { f: YEL, smooth: false, w: 8 }); B.lab(str(L[0]) || 'ตูม!', 0, -10, 440, 80, { weight: 700, c: RED }); if (L[1]) B.lab(str(L[1]), 0, 90, 400, 38); };
-  T.spiral = (B, L) => { B.curve(Array.from({ length: 60 }, (_, i) => { const a = i * 0.42, r = 4 + i * 3.4; return [-170 + Math.cos(a) * r, -30 + Math.sin(a) * r * 0.95]; }), { w: 7, c: B.pal[0] }); B.lab(str(L[0]), 170, -30, 380, 54, { rows: 3 }); B.icon('face-shock', 230, 170, 120); };
+  T.spiral = (B, L) => { B.curve(Array.from({ length: 60 }, (_, i) => { const a = i * 0.42, r = 4 + i * 3.4; return [-170 + Math.cos(a) * r, -30 + Math.sin(a) * r * 0.95]; }), { w: 7, c: B.pal[0] }); B.lab(str(L[0]), 235, -30, 320, 54, { rows: 3 }); B.icon('face-shock', 230, 170, 120); };
   const qmark = (B, x, y, s, c) => { for (const dx of [0, 46 * s]) { B.circ(x + dx, y, 13 * s, { f: c, c, w: 5 }); B.curve([[x + dx + 12 * s, y], [x + dx + 8 * s, y + 28 * s], [x + dx - 10 * s, y + 44 * s]], { c, w: 7 }); } };
   T.quote = (B, L) => { qmark(B, -360, -190, 1.3, B.pal[0]); B.lab(str(L[0]), 0, -30, 640, 56, { rows: 3 }); B.at(330, 120, 1, Math.PI, () => qmark(B, 0, 0, 1.3, B.pal[0])); if (L[1]) { B.line(80, 175, 140, 175, { w: 5 }); B.lab(str(L[1]), 150, 175, 360, 36, { align: 'left' }); } };
   // ===== numbers & charts =====
@@ -743,7 +756,7 @@
     B.line(-380, base, 380, base, { w: 7 }); B.line(-370, base, -370, -220, { w: 6 });
     D.forEach((p, j) => { const x = -360 + gap + w / 2 + j * (w + gap), h = Math.max(14, (p.v / max) * H), c = B.pal[j % 4];
       B.stroke([[x - w / 2, base], [x - w / 2, base - h], [x + w / 2, base - h], [x + w / 2, base]], { w: 6, speed: 1100 }); B.fillPts([[x - w / 2, base], [x - w / 2, base - h], [x + w / 2, base - h], [x + w / 2, base]], c);
-      B.lab(String(p.v), x, base - h - 28, w + gap, 38, { weight: 700 }); B.lab(p.l, x, base + 48, w + gap - 6, 34); });
+      B.lab(String(p.v), x, base - h - 28, w + gap, 38, { weight: 700 }); B.lab(p.l, x, base + 48, w + gap - 30, 34, { rows: 2 }); });
     if (D[n - 1].v !== D[0].v) { const up = D[n - 1].v > D[0].v; B.arrow(-280, up ? -235 : -265, 260, up ? -268 : -232, { c: up ? GREEN : RED, w: 6, dash: true, bend: 0.06, head: 20 }); } };
   T.percent = (B, L) => { const p = clamp((num(L[0]) || 50) / 100, 0.02, 1), cx = B.r() < 0.5 ? -170 : 0, R = cx ? 170 : 150; const cy = cx ? 0 : -110;
     B.circ(cx, cy, R, { w: 8 }); const P = [[cx, cy]]; for (let j = 0; j <= 40; j++) { const q = -Math.PI / 2 + p * Math.PI * 2 * (j / 40); P.push([cx + Math.cos(q) * R, cy + Math.sin(q) * R]); }
@@ -787,9 +800,9 @@
     B.poly([[-300, yb], [-270, yb + 32], [-210, yb - 40]], { w: 12, c: GREEN }); if (b.icon) B.icon(b.icon, -110, yb, 120); B.lab(b.label, b.icon ? 140 : 40, yb, 460, 60, { weight: 700 }); B.under(b.icon ? 140 : 40, yb + 55, 360, GREEN); };
   T.balance = (B, L) => { const a = item(L[0] ?? ''), b = item(L[1] ?? ''), tilt = 0.2; B.loop([[0, 60], [-55, 170], [55, 170]], { f: GREY, smooth: false });
     B.at(0, 60, 1, -tilt, () => { B.line(-340, 0, 340, 0, { w: 10 }); for (const [x, it, j] of [[-260, a, 0], [260, b, 1]]) { B.line(x, 0, x, -40, { w: 5 }); B.box(x, -105, 190, 120, { f: SOFTS[(B.sd + j * 2) % 6], kind: 'box' }); if (it.icon) B.icon(it.icon, x, -110, 90); else B.lab(it.label, x, -105, 170, 38); } });
-    B.lab(a.label && a.icon ? a.label : '', -240, -260, 260, 36); B.lab(b.label && b.icon ? b.label : '', 240, -210, 260, 36); B.lab(str(L[2]), 0, 240, 700, 44, { c: B.pal[0] }); };
+    B.lab(a.label && a.icon ? a.label : '', -270, -90, 260, 36); B.lab(b.label && b.icon ? b.label : '', 240, -200, 260, 36); B.lab(str(L[2]), 0, 240, 700, 44, { c: B.pal[0] }); };
   T.equation = (B, L) => { const it = L.slice(0, 3).map((x) => item(x)); const xs = it.length === 2 ? [-210, 210] : [-300, 0, 300], big = it.length === 2 ? 240 : 180;
-    it.forEach((x, j) => { B.it(x, xs[j], -10, big, it.length === 2 ? 330 : 240, { ls: 40 }); if (j < it.length - 1) B.lab(j === it.length - 2 ? '=' : '+', (xs[j] + xs[j + 1]) / 2, -40, 60, 90, { weight: 700, c: B.pal[1] }); }); const lx = xs[it.length - 1]; if (it.length > 1) B.ell(lx, -10, big * 0.75, big * 0.95, { c: RED, w: 6 }); };
+    it.forEach((x, j) => { B.it(x, xs[j], -10, big, (it.length === 2 ? 330 : 240) - (j && j === it.length - 1 ? 50 : 0), { ls: 40 }); if (j < it.length - 1) B.lab(j === it.length - 2 ? '=' : '+', (xs[j] + xs[j + 1]) / 2, -40, 60, 90, { weight: 700, c: B.pal[1] }); }); const lx = xs[it.length - 1]; if (it.length > 1) B.ell(lx, -10, big * 0.75, big * 0.95, { c: RED, w: 6 }); };
   T.flow = (B, L) => { const s = str(L[0]), q = str(L[1]), y = item(L[2] ?? 'ใช่'), n = item(L[3] ?? 'ไม่');
     B.box(0, -230, 420, 80, { kind: 'round' }); B.lab(s, 0, -230, 390, 36); B.arrow(0, -188, 0, -140, { w: 6, bend: 0, head: 18 });
     B.loop([[0, -135], [210, -45], [0, 45], [-210, -45]], { f: '#FFF1B8', smooth: false }); B.lab(q, 0, -45, 280, 34);
@@ -797,12 +810,12 @@
     B.box(-260, 165, 300, 150, { f: '#D6F0DF' }); B.it(y, -260, 165, 70, 270, { ls: 32 }); B.box(260, 165, 300, 150, { f: '#F9D6D7' }); B.it(n, 260, 165, 70, 270, { ls: 32 }); };
   T.mindmap = (B, L) => { const c = item(L[0] ?? ''), it = L.slice(1, 6).map((x) => item(x)), n = it.length || 1;
     B.ell(0, 0, 160, 80, { f: '#FFF1B8', w: 7 }); B.lab(c.label, 0, 0, 270, 42, { weight: 700 });
-    it.forEach((x, j) => { const q = -Math.PI / 2 + (j / n) * Math.PI * 2 + B.rnd(-0.15, 0.15), ex = Math.cos(q) * 330, ey = Math.sin(q) * 210; B.curve([[Math.cos(q) * 160, Math.sin(q) * 80], [Math.cos(q) * 230 + B.rnd(-20, 20), Math.sin(q) * 140], [ex - Math.cos(q) * 60, ey - Math.sin(q) * 40]], { w: 6, c: B.pal[j % 4] });
-      if (x.icon) B.icon(x.icon, ex, ey - 38, 85); B.lab(x.label, ex, x.icon ? ey + 30 : ey, 220, 38, { c: INK }); }); };
-  T.venn = (B, L) => { const a = str(L[0]), b = str(L[1]), mid = str(L[2]); B.circ(-120, 0, 210, { c: B.pal[0], w: 7, f: B.pal[0] }); B.circ(120, 0, 210, { c: B.pal[1], w: 7, f: B.pal[1] });
-    B.lab(a, -210, -10, 170, 38); B.lab(b, 210, -10, 170, 38); B.lab(mid, 0, 0, 120, 32, { weight: 700, rows: 3 }); };
+    it.forEach((x, j) => { const q = -Math.PI / 2 + (j / n) * Math.PI * 2 + B.rnd(-0.15, 0.15), ex = Math.cos(q) * 330, ey = Math.sin(q) * 210; B.curve([[Math.cos(q) * 160, Math.sin(q) * 80], [Math.cos(q) * 230 + B.rnd(-20, 20), Math.sin(q) * 140], [ex - Math.cos(q) * 125, ey - Math.sin(q) * 75]], { w: 6, c: B.pal[j % 4] });
+      if (x.icon) B.icon(x.icon, ex, ey - 52, 70); B.lab(x.label, ex, x.icon ? ey + 30 : ey, 220, 38, { c: INK }); }); };
+  T.venn = (B, L) => { const a = str(L[0]), b = str(L[1]), mid = str(L[2]); B.circ(-115, -20, 195, { c: B.pal[0], w: 7, f: B.pal[0] }); B.circ(115, -20, 195, { c: B.pal[1], w: 7, f: B.pal[1] });
+    B.lab(a, -200, -30, 160, 38); B.lab(b, 200, -30, 160, 38); if (mid) { B.line(0, 140, 0, 220, { w: 5 }); B.lab(mid, 0, 265, 560, 38, { weight: 700 }); } };
   T.pyramid = (B, L) => { const it = L.slice(0, 4).map((x) => item(x, false)), n = Math.max(2, it.length), top = -250, bot = 230, H = (bot - top) / n;
-    B.loop([[0, top], [330, bot], [-330, bot]], { w: 8, smooth: false }); it.forEach((x, j) => { const y0 = top + j * H, y1 = y0 + H, w0 = (330 * (y0 - top)) / (bot - top), w1 = (330 * (y1 - top)) / (bot - top); if (j) B.line(-w0, y0, w0, y0, { w: 6 }); B.fillPts([[-w0, y0], [w0, y0], [w1, y1], [-w1, y1]], B.pal[j % 4], { a: 0.4 }); B.lab(x.label, 0, y0 + H * 0.6, Math.max(120, w1 * 1.5), j ? 38 : 30); }); };
+    B.loop([[0, top], [330, bot], [-330, bot]], { w: 8, smooth: false }); it.forEach((x, j) => { const y0 = top + j * H, y1 = y0 + H, w0 = (330 * (y0 - top)) / (bot - top), w1 = (330 * (y1 - top)) / (bot - top); if (j) B.line(-w0, y0, w0, y0, { w: 6 }); B.fillPts([[-w0, y0], [w0, y0], [w1, y1], [-w1, y1]], B.pal[j % 4], { a: 0.4 }); if (j) B.lab(x.label, 0, y0 + H * 0.6, Math.max(120, w1 * 1.5), 38); else { const yy = y0 + H * 0.65; B.line(w1 * 0.55, yy, 150, yy, { w: 5 }); B.lab(x.label, 285, yy, 260, 36, { rows: 2 }); } }); };
   T.funnel = (B, L) => { const it = L.slice(0, 4).map((x) => item(x, false)); B.poly([[-330, -230], [330, -230], [70, 120], [70, 230], [-70, 230], [-70, 120], [-330, -230]], { w: 8 }); B.fillPts([[-330, -230], [330, -230], [70, 120], [-70, 120]], B.pal[0], { a: 0.3 });
     it.slice(0, 3).forEach((x, j) => B.lab(x.label, 0, -180 + j * 95, 520 - j * 150, 38)); if (it[3]) B.lab(it[3].label, 230, 190, 260, 40, { c: B.pal[2], weight: 700 }); };
   T.layers = (B, L) => { const it = L.slice(0, 5).map((x) => item(x, false)), n = Math.max(2, it.length), H = 460 / n; const cols = ['#BFE3FF', '#7FC1F2', '#3E8EDE', '#2A5F9E', '#1F3F6B'];
@@ -817,7 +830,7 @@
     it.forEach((x, j) => { const y = -((n - 1) * gap) / 2 + j * gap, bx = x0 + 30; B.rect(bx, y, 64, 64, { r: 6, style: 'cross' }); B.poly([[bx - 22, y - 4], [bx - 2, y + 20], [bx + 38, y - 32]], { w: 10, c: GREEN }); if (x.icon) B.icon(x.icon, bx + 115, y, 80); B.lab(x.label, x0 + lead, y, 400 - (x0 + lead), size, { align: 'left', rows: 1 }); }); };
   T.list = (B, L) => { const it = L.slice(0, 5).map((x) => item(x)), lead = it.some((x) => x.icon) ? 130 : 70, { n, size, gap, x0, tw } = listBlock(it, lead);
     it.forEach((x, j) => { const y = -((n - 1) * gap) / 2 + j * gap; if (x.icon) B.icon(x.icon, x0 + 45, y, 90); else B.circ(x0 + 20, y, 15, { f: B.pal[j % 4] }); B.lab(x.label, x0 + lead, y, 400 - (x0 + lead), size, { align: 'left', rows: 1 }); }); };
-  T.proscons = (B, L, good = 'ข้อดี', bad = 'ข้อเสีย') => { const sp = (x) => (Array.isArray(x) ? x : String(x ?? '').split(/\s*[,،、;]\s*/)).filter(Boolean).slice(0, 3);
+  T.proscons = (B, L, good, bad) => { if (typeof good !== 'string') good = 'ข้อดี'; if (typeof bad !== 'string') bad = 'ข้อเสีย'; const sp = (x) => (Array.isArray(x) ? x : String(x ?? '').split(/\s*[,،、;]\s*/)).filter(Boolean).slice(0, 3);
     const A = sp(L[0]), Bb = sp(L[1]); B.line(0, -240, 0, 250, { w: 6 }); B.lab(good, -210, -220, 300, 50, { weight: 700, c: GREEN }); B.lab(bad, 210, -220, 300, 50, { weight: 700, c: RED }); B.line(-380, -170, 380, -170, { w: 6 });
     A.forEach((x, j) => { const y = -90 + j * 120; B.poly([[-375, y], [-355, y + 20], [-320, y - 25]], { w: 8, c: GREEN }); B.lab(str(x), -180, y, 270, 36, { rows: 2 }); });
     Bb.forEach((x, j) => { const y = -90 + j * 120; B.line(35, y - 20, 70, y + 20, { w: 8, c: RED }); B.line(70, y - 20, 35, y + 20, { w: 8, c: RED }); B.lab(str(x), 235, y, 270, 36, { rows: 2 }); }); };
@@ -836,7 +849,7 @@
     B.blob([[-400, -265], [60, -270], [65, -140], [-200, -140], [-280, -60], [-250, -140], [-400, -145]], { f: '#FFFFFF' }); B.lab(a, -170, -205, 420, 38, { rows: 2 });
     if (b) { B.blob([[-60, -110], [400, -115], [405, 10], [330, 10], [300, 75], [260, 10], [-60, 12]], { f: '#FFF1B8' }); B.lab(b, 170, -50, 420, 38, { rows: 2 }); } };
   T.thought = (B, L) => { const it = L.slice(0, 3).map((x) => item(x)); IC.fig(B, { x: -300, y: 140, s: 1.2, pose: IC.POSES.think }); B.circ(-220, 10, 12, { w: 5 }); B.circ(-180, -40, 20, { w: 5 });
-    B.loop(IC.cloudPts(100, -95, 2.45), { f: '#FFFFFF', w: 7 }); it.forEach((x, j) => { const xx = it.length === 1 ? 100 : -20 + j * (240 / Math.max(1, it.length - 1)); if (x.icon) B.icon(x.icon, xx, -135, 110); B.lab(x.label, xx, x.icon ? -50 : -100, 160, 36); }); };
+    B.blob(Array.from({ length: 16 }, (_, i) => { const q = (i / 16) * Math.PI * 2, k = i % 2 ? 1 : 1.1; return [100 + Math.cos(q) * 235 * k, -95 + Math.sin(q) * 115 * k]; }), { f: '#FFFFFF', w: 7 }); it.forEach((x, j) => { const xx = it.length === 1 ? 100 : 10 + j * (200 / Math.max(1, it.length - 1)); if (x.icon) B.icon(x.icon, xx, -165, 70); B.lab(x.label, xx, x.icon ? -50 : -100, 165, 34); }); };
   T.body = (B, L) => { const it = item(L[0] ?? ''), lab = it.label || str(L[1]); const organ = I[it.icon] ? it.icon : guessIcon(L[0]) || 'heart'; const SPOT = { brain: [0, -215, 70], eye: [0, -205, 40], heart: [12, -75, 50], lungs: [0, -80, 90], stomach: [18, 0, 60], liver: [-25, -15, 60], kidney: [28, 30, 45], intestine: [0, 60, 75], bone: [0, 120, 60], blood: [0, -40, 40] };
     const [ox, oy, os] = SPOT[organ] || [0, -60, 60];
     B.blob([[0, -275], [45, -250], [50, -195], [25, -165], [110, -140], [150, -40], [140, 40], [100, -60], [95, 60], [80, 250], [20, 250], [0, 100], [-20, 250], [-80, 250], [-95, 60], [-100, -60], [-140, 40], [-150, -40], [-110, -140], [-25, -165], [-50, -195], [-45, -250]].map(([x, y]) => [x - 140, y + 10]), { f: '#FCE3CC', w: 6.5 });

@@ -1,25 +1,6 @@
 {
  "clips": [
   {
-   "clip": "nongmor-3a051364e8",
-   "layouts": [
-    "icon",
-    "number",
-    "icon"
-   ],
-   "icons": [
-    "question",
-    "cell"
-   ],
-   "custom": [],
-   "open": [
-    "shocked"
-   ],
-   "close": [
-    "heart"
-   ]
-  },
-  {
    "clip": "nongmor-d119f00d2a",
    "layouts": [
     "list",
@@ -409,6 +390,35 @@
    ],
    "close": [
     "plush"
+   ]
+  },
+  {
+   "clip": "nongmor-12f1a96177",
+   "layouts": [
+    "arrow",
+    "list",
+    "question",
+    "arrow",
+    "list",
+    "icons",
+    "icons"
+   ],
+   "icons": [
+    "love",
+    "bell",
+    "love",
+    "bell"
+   ],
+   "custom": [
+    "custom:shark-bait-camera",
+    "custom:ocean-warm-layer",
+    "custom:squid"
+   ],
+   "open": [
+    "whisper"
+   ],
+   "close": [
+    "hope"
    ]
   }
  ]

@@ -417,6 +417,17 @@
       "voice": "bright",
       "pattern": 1,
       "cutoff": 2800
+    },
+    {
+      "key": "nongmor-12f1a96177",
+      "title": "ขั้วโลกเย็นเหมือนตู้แช่ ทำไมฉลามอยู่ได้?",
+      "open": "whatif",
+      "hook_look": "slide",
+      "music": "c-g-am-f",
+      "bpm": 96,
+      "voice": "steady",
+      "pattern": 2,
+      "cutoff": 3400
     }
   ]
 }
