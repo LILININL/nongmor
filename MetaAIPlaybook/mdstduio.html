@@ -1,0 +1,1839 @@
+<!DOCTYPE html>
+<html lang="th" class="theme-light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MD Reader & Studio - โปรแกรมอ่านและแก้ไขไฟล์ Markdown</title>
+    
+    <!-- Google Fonts: Sarabun, Prompt, Anuphan, JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Prompt:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Sarabun:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Highlight.js CSS & JS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    
+    <!-- Marked.js -->
+    <script src="https://cdn.jsdelivr.net/npm/marked@12.0.0/marked.min.js"></script>
+
+    <style>
+        /* ==========================================
+           Theme Variables (Light, Dark, Sepia)
+           ========================================== */
+        :root, .theme-light {
+            --bg-app: #f8fafc;
+            --bg-panel: #ffffff;
+            --bg-sidebar: #f1f5f9;
+            --bg-hover: #e2e8f0;
+            --bg-code: #0f172a;
+            --bg-inline-code: #f1f5f9;
+            --text-main: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #94a3b8;
+            --border-color: #e2e8f0;
+            --accent: #4f46e5;
+            --accent-hover: #4338ca;
+            --accent-soft: #eef2ff;
+            --blockquote-bg: #f8fafc;
+            --table-stripe: #f8fafc;
+            --doc-font: 'Anuphan', sans-serif;
+            --doc-font-size: 16px;
+        }
+
+        .theme-dark {
+            --bg-app: #0b0f19;
+            --bg-panel: #111827;
+            --bg-sidebar: #1e293b;
+            --bg-hover: #334155;
+            --bg-code: #090d16;
+            --bg-inline-code: #1e293b;
+            --text-main: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --text-muted: #64748b;
+            --border-color: #1e293b;
+            --accent: #6366f1;
+            --accent-hover: #818cf8;
+            --accent-soft: rgba(99, 102, 241, 0.18);
+            --blockquote-bg: rgba(30, 41, 59, 0.5);
+            --table-stripe: rgba(30, 41, 59, 0.35);
+        }
+
+        .theme-sepia {
+            --bg-app: #f4ecd8;
+            --bg-panel: #fdf6e3;
+            --bg-sidebar: #eee8d5;
+            --bg-hover: #e2d9c5;
+            --bg-code: #2b261f;
+            --bg-inline-code: #eee8d5;
+            --text-main: #3c3224;
+            --text-secondary: #5c4f3d;
+            --text-muted: #8a7b65;
+            --border-color: #dfd6c3;
+            --accent: #b58900;
+            --accent-hover: #997300;
+            --accent-soft: rgba(181, 137, 0, 0.16);
+            --blockquote-bg: #f5eedc;
+            --table-stripe: #f5eedc;
+        }
+
+        body {
+            background-color: var(--bg-app);
+            color: var(--text-main);
+            font-family: 'Anuphan', sans-serif;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        /* Custom Scrollbars */
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--text-muted);
+            border-radius: 9999px;
+            opacity: 0.4;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-secondary);
+        }
+
+        /* UI Surfaces & Buttons */
+        .surface-panel {
+            background-color: var(--bg-panel);
+            border-color: var(--border-color);
+        }
+        .surface-sidebar {
+            background-color: var(--bg-sidebar);
+            border-color: var(--border-color);
+        }
+        .hover-item:hover {
+            background-color: var(--bg-hover);
+        }
+        .accent-btn {
+            background-color: var(--accent);
+            color: #ffffff !important;
+        }
+        .accent-btn:hover {
+            background-color: var(--accent-hover);
+        }
+        .active-tab {
+            background-color: var(--accent-soft);
+            color: var(--accent);
+            border-left: 3px solid var(--accent);
+            font-weight: 600;
+        }
+
+        /* ==========================================
+           Collapsible Sidebars & Responsive Drawers
+           ========================================== */
+        .sidebar-transition {
+            transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+                        width 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+                        opacity 0.2s ease;
+        }
+
+        /* Desktop (> 1024px): Collapse width to 0 smoothly */
+        @media (min-width: 1024px) {
+            #left-sidebar.is-collapsed {
+                width: 0 !important;
+                min-width: 0 !important;
+                border-right-width: 0 !important;
+                opacity: 0;
+                pointer-events: none;
+                overflow: hidden;
+            }
+            #right-toc.is-collapsed {
+                width: 0 !important;
+                min-width: 0 !important;
+                border-left-width: 0 !important;
+                opacity: 0;
+                pointer-events: none;
+                overflow: hidden;
+            }
+        }
+
+        /* Mobile & Tablet (< 1024px): Fixed slide-over drawers */
+        @media (max-width: 1023px) {
+            #left-sidebar {
+                position: fixed;
+                top: 0;
+                bottom: 0;
+                left: 0;
+                z-index: 45;
+                width: 18rem;
+                max-width: 85vw;
+                box-shadow: 10px 0 25px -5px rgba(0, 0, 0, 0.25);
+            }
+            #left-sidebar.is-collapsed {
+                transform: translateX(-105%);
+                pointer-events: none;
+            }
+            #right-toc {
+                position: fixed;
+                top: 0;
+                bottom: 0;
+                right: 0;
+                z-index: 45;
+                width: 18rem;
+                max-width: 85vw;
+                box-shadow: -10px 0 25px -5px rgba(0, 0, 0, 0.25);
+            }
+            #right-toc.is-collapsed {
+                transform: translateX(105%);
+                pointer-events: none;
+            }
+        }
+
+        /* Editor Textarea */
+        #markdown-editor {
+            font-family: 'JetBrains Mono', 'Sarabun', monospace;
+            font-size: calc(var(--doc-font-size) * 0.95);
+            line-height: 1.7;
+            background-color: var(--bg-panel);
+            color: var(--text-main);
+            tab-size: 4;
+        }
+
+        /* ==========================================
+           Markdown Rendered Typography
+           ========================================== */
+        .markdown-body {
+            font-family: var(--doc-font);
+            font-size: var(--doc-font-size);
+            line-height: 1.8;
+            color: var(--text-main);
+            word-wrap: break-word;
+        }
+
+        .markdown-body h1,
+        .markdown-body h2,
+        .markdown-body h3,
+        .markdown-body h4,
+        .markdown-body h5,
+        .markdown-body h6 {
+            margin-top: 1.5em;
+            margin-bottom: 0.6em;
+            font-weight: 700;
+            line-height: 1.35;
+            scroll-margin-top: 24px;
+            color: var(--text-main);
+        }
+
+        .markdown-body h1 {
+            font-size: 1.95em;
+            padding-bottom: 0.35em;
+            border-bottom: 2px solid var(--border-color);
+            margin-top: 0.4em;
+        }
+
+        .markdown-body h2 {
+            font-size: 1.5em;
+            padding-bottom: 0.25em;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .markdown-body h3 { font-size: 1.25em; }
+        .markdown-body h4 { font-size: 1.1em; }
+
+        .markdown-body p {
+            margin-bottom: 1.15em;
+        }
+
+        .markdown-body a {
+            color: var(--accent);
+            text-decoration: underline;
+            text-underline-offset: 3px;
+            font-weight: 500;
+        }
+        .markdown-body a:hover {
+            color: var(--accent-hover);
+        }
+
+        .markdown-body ul, .markdown-body ol {
+            margin-bottom: 1.2em;
+            padding-left: 1.75em;
+        }
+        .markdown-body ul { list-style-type: disc; }
+        .markdown-body ol { list-style-type: decimal; }
+        .markdown-body li { margin-bottom: 0.35em; }
+        .markdown-body li > ul, .markdown-body li > ol {
+            margin-top: 0.35em;
+            margin-bottom: 0.35em;
+        }
+
+        /* Task List Checkboxes */
+        .markdown-body input[type="checkbox"] {
+            width: 1.05em;
+            height: 1.05em;
+            margin-right: 0.5em;
+            accent-color: var(--accent);
+            cursor: pointer;
+            vertical-align: middle;
+        }
+
+        /* Blockquotes */
+        .markdown-body blockquote {
+            margin: 1.4em 0;
+            padding: 0.85em 1.25em;
+            border-left: 4px solid var(--accent);
+            background-color: var(--blockquote-bg);
+            color: var(--text-secondary);
+            border-radius: 0 0.5rem 0.5rem 0;
+        }
+        .markdown-body blockquote p:last-child {
+            margin-bottom: 0;
+        }
+
+        /* Inline Code */
+        .markdown-body :not(pre) > code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.88em;
+            background-color: var(--bg-inline-code);
+            color: var(--accent);
+            padding: 0.2em 0.45em;
+            border-radius: 0.375rem;
+            border: 1px solid var(--border-color);
+        }
+
+        /* Code Blocks with Header */
+        .code-block-wrapper {
+            position: relative;
+            margin: 1.4em 0;
+            border-radius: 0.75rem;
+            overflow: hidden;
+            background-color: var(--bg-code);
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.12);
+        }
+        .code-block-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.45rem 1rem;
+            background-color: rgba(255, 255, 255, 0.06);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            color: #cbd5e1;
+        }
+        .markdown-body pre {
+            margin: 0;
+            padding: 1rem 1.25rem;
+            overflow-x: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.88em;
+            line-height: 1.65;
+            background: transparent !important;
+            color: #f8fafc;
+        }
+        .markdown-body pre code {
+            padding: 0 !important;
+            background: transparent !important;
+            border: none !important;
+            color: inherit;
+        }
+
+        /* Tables */
+        .markdown-body .table-container {
+            overflow-x: auto;
+            margin: 1.5em 0;
+            border-radius: 0.65rem;
+            border: 1px solid var(--border-color);
+        }
+        .markdown-body table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+        .markdown-body th, .markdown-body td {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .markdown-body th {
+            background-color: var(--bg-sidebar);
+            font-weight: 600;
+        }
+        .markdown-body tr:nth-child(even) td {
+            background-color: var(--table-stripe);
+        }
+        .markdown-body tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* Images & HR */
+        .markdown-body img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 0.75rem;
+            margin: 1.25em auto;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+        .markdown-body hr {
+            border: 0;
+            height: 1px;
+            background-color: var(--border-color);
+            margin: 2em 0;
+        }
+
+        /* Search Highlight */
+        mark.search-highlight {
+            background-color: #fde047;
+            color: #0f172a;
+            padding: 0 2px;
+            border-radius: 3px;
+            box-shadow: 0 0 0 1px #eab308;
+        }
+
+        /* Print Media Styles */
+        @media print {
+            body {
+                background: #ffffff !important;
+                color: #000000 !important;
+                overflow: visible !important;
+                height: auto !important;
+            }
+            #top-toolbar,
+            #left-sidebar,
+            #right-toc,
+            #editor-pane,
+            #status-footer,
+            #search-bar-popup,
+            #mobile-settings-bar,
+            #drawer-backdrop,
+            #floating-sidebar-expand,
+            #toast-container,
+            .copy-code-btn {
+                display: none !important;
+            }
+            #app-shell, #main-workspace, #preview-pane {
+                display: block !important;
+                width: 100% !important;
+                height: auto !important;
+                overflow: visible !important;
+                border: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            #markdown-preview-container {
+                max-width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .markdown-body {
+                color: #000 !important;
+                font-size: 12pt !important;
+            }
+        }
+    </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col select-none">
+
+    <!-- Drag & Drop Fullscreen Overlay (pointer-events-none when hidden) -->
+    <div id="drop-overlay" class="fixed inset-0 z-50 bg-indigo-950/80 backdrop-blur-sm hidden pointer-events-none flex-col items-center justify-center p-6 transition-all">
+        <div class="border-4 border-dashed border-indigo-400 rounded-3xl p-8 sm:p-12 flex flex-col items-center text-center max-w-lg bg-slate-900/70 shadow-2xl">
+            <div class="w-20 h-20 rounded-full bg-indigo-500/20 flex items-center justify-center mb-5 text-indigo-400 animate-bounce">
+                <i class="fa-solid fa-cloud-arrow-up text-4xl"></i>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-bold text-white mb-2">วางไฟล์ Markdown ที่นี่เพื่อเปิดอ่าน</h2>
+            <p class="text-indigo-200 text-xs sm:text-sm">รองรับไฟล์ .md, .markdown และ .txt (เปิดพร้อมกันหลายไฟล์ได้)</p>
+        </div>
+    </div>
+
+    <!-- Top Navigation & Toolbar -->
+    <header id="top-toolbar" class="surface-panel border-b px-2.5 sm:px-4 py-2 flex items-center justify-between gap-1.5 sm:gap-3 z-30 shrink-0 shadow-sm">
+        <!-- Left: Sidebar Toggle, Brand & Open File -->
+        <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+            <button type="button" id="btn-toggle-sidebar" title="ย่อ/ขยาย แถบรายการไฟล์ด้านซ้าย" class="p-2 rounded-xl surface-sidebar border hover-item transition-colors cursor-pointer shrink-0">
+                <i class="fa-solid fa-bars-staggered text-sm sm:text-base text-indigo-500"></i>
+            </button>
+            
+            <div class="flex items-center gap-2 pr-1 shrink-0">
+                <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl accent-btn flex items-center justify-center shadow-sm">
+                    <i class="fa-brands fa-markdown text-lg sm:text-xl"></i>
+                </div>
+                <div class="hidden md:block leading-tight">
+                    <h1 class="font-bold text-sm tracking-tight flex items-center gap-1.5">
+                        MD Reader <span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-500 font-semibold">Studio</span>
+                    </h1>
+                    <p class="text-[11px]" style="color: var(--text-muted)">อ่านและแก้ไขไฟล์ .md ทุกอุปกรณ์</p>
+                </div>
+            </div>
+
+            <!-- Hidden File Input + Trigger Buttons -->
+            <input type="file" id="file-input" accept=".md,.markdown,.txt" multiple class="hidden">
+            <button type="button" id="btn-open-file" class="accent-btn px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-1.5 shadow-sm transition-all active:scale-95 cursor-pointer shrink-0">
+                <i class="fa-solid fa-folder-open"></i>
+                <span>เปิดไฟล์ .md</span>
+            </button>
+            <button type="button" id="btn-new-file" title="สร้างเอกสารใหม่" class="surface-sidebar hover-item border px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-all cursor-pointer shrink-0">
+                <i class="fa-solid fa-plus text-indigo-500"></i>
+                <span class="hidden xl:inline">สร้างใหม่</span>
+            </button>
+        </div>
+
+        <!-- Center: View Mode Switcher -->
+        <div class="flex items-center surface-sidebar p-1 rounded-xl border text-xs sm:text-sm shrink-0">
+            <button type="button" data-mode="reader" title="โหมดอ่านอย่างเดียว" class="view-mode-btn px-2.5 sm:px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition-all cursor-pointer">
+                <i class="fa-solid fa-book-open"></i>
+                <span class="hidden md:inline">อ่าน</span>
+            </button>
+            <button type="button" data-mode="split" title="โหมดแบ่งหน้าจอ (แก้ไข + ดูผลลัพธ์)" class="view-mode-btn px-2.5 sm:px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition-all cursor-pointer">
+                <i class="fa-solid fa-columns"></i>
+                <span class="hidden md:inline">คู่</span>
+            </button>
+            <button type="button" data-mode="editor" title="โหมดแก้ไขโค้ด Markdown" class="view-mode-btn px-2.5 sm:px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition-all cursor-pointer">
+                <i class="fa-solid fa-code"></i>
+                <span class="hidden md:inline">โค้ด</span>
+            </button>
+        </div>
+
+        <!-- Right: Typography, Theme, Search, Export, TOC -->
+        <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+            <!-- Thai Font Selector (Desktop) -->
+            <div class="hidden xl:flex items-center surface-sidebar border rounded-xl px-2.5 py-1.5 text-xs">
+                <i class="fa-solid fa-font mr-1.5" style="color: var(--text-muted)"></i>
+                <select id="font-family-select" class="bg-transparent focus:outline-none cursor-pointer font-medium">
+                    <option value="'Anuphan', sans-serif" class="text-slate-900">ฟอนต์: Anuphan (ทันสมัย)</option>
+                    <option value="'Sarabun', sans-serif" class="text-slate-900">ฟอนต์: Sarabun (ทางการ/อ่านง่าย)</option>
+                    <option value="'Prompt', sans-serif" class="text-slate-900">ฟอนต์: Prompt (หัวข้อเด่นชัด)</option>
+                </select>
+            </div>
+
+            <!-- Font Size Adjuster (Desktop/Tablet) -->
+            <div class="hidden md:flex items-center surface-sidebar border rounded-xl p-0.5 text-xs">
+                <button type="button" id="btn-font-dec" title="ลดขนาดตัวอักษร (A-)" class="px-2 py-1 rounded-lg hover-item font-bold cursor-pointer">A-</button>
+                <span id="font-size-label" class="px-1.5 text-[11px] font-mono" style="color: var(--text-secondary)">16px</span>
+                <button type="button" id="btn-font-inc" title="เพิ่มขนาดตัวอักษร (A+)" class="px-2 py-1 rounded-lg hover-item font-bold cursor-pointer">A+</button>
+            </div>
+
+            <!-- Theme Switcher (Desktop/Tablet) -->
+            <div class="hidden sm:flex items-center surface-sidebar border rounded-xl p-0.5 text-xs">
+                <button type="button" data-theme="light" title="โหมดสว่าง (Light)" class="theme-btn px-2 py-1 rounded-lg transition-all cursor-pointer">
+                    <i class="fa-solid fa-sun text-amber-500"></i>
+                </button>
+                <button type="button" data-theme="sepia" title="โหมดถนอมสายตา (Sepia)" class="theme-btn px-2 py-1 rounded-lg transition-all cursor-pointer">
+                    <i class="fa-solid fa-mug-hot text-amber-700"></i>
+                </button>
+                <button type="button" data-theme="dark" title="โหมดมืด (Dark)" class="theme-btn px-2 py-1 rounded-lg transition-all cursor-pointer">
+                    <i class="fa-solid fa-moon text-indigo-400"></i>
+                </button>
+            </div>
+
+            <!-- Mobile Appearance Toggle Button (< 768px) -->
+            <button type="button" id="btn-mobile-appearance" title="ตั้งค่าฟอนต์และโหมดสี" class="md:hidden p-2 rounded-xl surface-sidebar border hover-item text-xs sm:text-sm cursor-pointer">
+                <i class="fa-solid fa-sliders text-indigo-500"></i>
+            </button>
+
+            <!-- Search Toggle -->
+            <button type="button" id="btn-toggle-search" title="ค้นหาข้อความในเอกสาร" class="p-2 rounded-xl surface-sidebar border hover-item text-xs sm:text-sm cursor-pointer">
+                <i class="fa-solid fa-magnifying-glass"></i>
+            </button>
+
+            <!-- Export Dropdown -->
+            <div class="relative">
+                <button type="button" id="btn-export-menu" title="ส่งออก / ดาวน์โหลด" class="px-2.5 py-2 sm:py-1.5 rounded-xl surface-sidebar border hover-item text-xs sm:text-sm font-medium flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-download text-indigo-500"></i>
+                    <span class="hidden lg:inline">ส่งออก</span>
+                    <i class="fa-solid fa-chevron-down text-[10px] hidden sm:inline"></i>
+                </button>
+                <div id="export-dropdown" class="hidden absolute right-0 mt-2 w-56 surface-panel border rounded-xl shadow-xl py-1.5 z-50 text-xs sm:text-sm">
+                    <button type="button" id="btn-download-md" class="w-full px-3.5 py-2.5 text-left hover-item flex items-center gap-2.5 cursor-pointer">
+                        <i class="fa-brands fa-markdown text-indigo-500 w-4"></i>
+                        <span>ดาวน์โหลดไฟล์ (.md)</span>
+                    </button>
+                    <button type="button" id="btn-copy-md" class="w-full px-3.5 py-2.5 text-left hover-item flex items-center gap-2.5 cursor-pointer">
+                        <i class="fa-regular fa-copy text-emerald-500 w-4"></i>
+                        <span>คัดลอกโค้ด Markdown</span>
+                    </button>
+                    <button type="button" id="btn-copy-html" class="w-full px-3.5 py-2.5 text-left hover-item flex items-center gap-2.5 cursor-pointer">
+                        <i class="fa-solid fa-code text-amber-500 w-4"></i>
+                        <span>คัดลอกเป็น HTML</span>
+                    </button>
+                    <div class="my-1 border-t" style="border-color: var(--border-color)"></div>
+                    <button type="button" id="btn-print-pdf" class="w-full px-3.5 py-2.5 text-left hover-item flex items-center gap-2.5 cursor-pointer">
+                        <i class="fa-solid fa-print text-rose-500 w-4"></i>
+                        <span>พิมพ์ / บันทึกเป็น PDF</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- TOC Right Panel Toggle -->
+            <button type="button" id="btn-toggle-toc" title="เปิด/ปิด สารบัญเอกสาร (TOC)" class="p-2 rounded-xl surface-sidebar border hover-item text-xs sm:text-sm cursor-pointer">
+                <i class="fa-solid fa-list-ul"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Mobile & Tablet Appearance / Typography Secondary Bar -->
+    <div id="mobile-settings-bar" class="hidden surface-sidebar border-b px-3 py-2.5 z-20 flex-wrap items-center justify-between gap-2 text-xs shadow-inner">
+        <div class="flex items-center gap-2 flex-1 min-w-[170px]">
+            <i class="fa-solid fa-font text-indigo-500"></i>
+            <select id="mobile-font-family-select" class="surface-panel border rounded-lg px-2 py-1.5 text-xs flex-1 focus:outline-none font-medium">
+                <option value="'Anuphan', sans-serif" class="text-slate-900">ฟอนต์: Anuphan (ทันสมัย)</option>
+                <option value="'Sarabun', sans-serif" class="text-slate-900">ฟอนต์: Sarabun (ทางการ)</option>
+                <option value="'Prompt', sans-serif" class="text-slate-900">ฟอนต์: Prompt (หัวข้อชัด)</option>
+            </select>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <!-- Mobile Font Size -->
+            <div class="flex items-center surface-panel border rounded-lg p-0.5">
+                <button type="button" id="btn-mobile-font-dec" class="px-2.5 py-1 rounded hover-item font-bold cursor-pointer">A-</button>
+                <span id="mobile-font-size-label" class="px-1.5 font-mono text-[11px]">16px</span>
+                <button type="button" id="btn-mobile-font-inc" class="px-2.5 py-1 rounded hover-item font-bold cursor-pointer">A+</button>
+            </div>
+
+            <!-- Mobile Theme Switcher -->
+            <div class="flex items-center surface-panel border rounded-lg p-0.5">
+                <button type="button" data-theme="light" class="theme-btn px-2.5 py-1 rounded-md cursor-pointer"><i class="fa-solid fa-sun text-amber-500"></i></button>
+                <button type="button" data-theme="sepia" class="theme-btn px-2.5 py-1 rounded-md cursor-pointer"><i class="fa-solid fa-mug-hot text-amber-700"></i></button>
+                <button type="button" data-theme="dark" class="theme-btn px-2.5 py-1 rounded-md cursor-pointer"><i class="fa-solid fa-moon text-indigo-400"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Search Bar -->
+    <div id="search-bar-popup" class="hidden fixed top-14 right-3 left-3 sm:left-auto sm:right-6 z-40 surface-panel border shadow-2xl rounded-xl p-2 items-center gap-2 sm:w-96">
+        <i class="fa-solid fa-magnifying-glass text-xs ml-2" style="color: var(--text-muted)"></i>
+        <input id="search-input" type="text" placeholder="พิมพ์คำเพื่อค้นหาในเอกสาร..." class="bg-transparent text-sm flex-1 focus:outline-none min-w-0">
+        <span id="search-count" class="text-xs font-mono px-2 py-0.5 rounded surface-sidebar shrink-0" style="color: var(--text-secondary)">0 จุด</span>
+        <button type="button" id="btn-clear-search" title="ปิดการค้นหา" class="p-1.5 rounded-lg hover-item text-xs cursor-pointer shrink-0">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+    </div>
+
+    <!-- Main Workspace Container -->
+    <div id="app-shell" class="flex-1 flex overflow-hidden relative">
+
+        <!-- Semi-transparent Backdrop Overlay for Mobile/Tablet Drawers -->
+        <div id="drawer-backdrop" class="fixed inset-0 bg-slate-950/50 backdrop-blur-[2px] z-40 hidden pointer-events-none lg:hidden transition-opacity"></div>
+
+        <!-- Floating Quick-Expand Button when Left Sidebar is Collapsed -->
+        <button type="button" id="floating-sidebar-expand" title="คลิกเพื่อกางแถบรายการไฟล์ออกมา" class="hidden fixed left-0 top-1/2 -translate-y-1/2 z-30 surface-panel border border-l-0 rounded-r-xl py-3 px-2.5 shadow-lg hover-item text-indigo-500 transition-all items-center gap-1.5 cursor-pointer group">
+            <i class="fa-solid fa-angles-right text-xs group-hover:translate-x-0.5 transition-transform"></i>
+            <span class="text-[11px] font-semibold hidden sm:inline">ไฟล์</span>
+        </button>
+
+        <!-- Left Sidebar: Collapsible Opened Files List & Dropzone -->
+        <aside id="left-sidebar" class="w-72 lg:w-64 surface-sidebar border-r flex flex-col shrink-0 sidebar-transition">
+            <!-- Current Files Header -->
+            <div class="p-3 border-b flex items-center justify-between gap-2 shrink-0" style="border-color: var(--border-color)">
+                <span class="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 truncate" style="color: var(--text-secondary)">
+                    <i class="fa-regular fa-folder-open text-indigo-500"></i>
+                    <span>รายการไฟล์ (<span id="file-count-badge">1</span>)</span>
+                </span>
+                <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" id="btn-reset-welcome" title="โหลดเอกสารคู่มือตัวอย่างใหม่" class="text-[11px] px-2 py-1 rounded-lg hover-item text-indigo-500 font-medium cursor-pointer">
+                        + คู่มือ
+                    </button>
+                    <button type="button" id="btn-collapse-sidebar-inner" title="ย่อแถบด้านซ้ายเก็บ" class="p-1.5 rounded-lg hover-item text-xs cursor-pointer" style="color: var(--text-secondary)">
+                        <i class="fa-solid fa-angles-left"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- File List Container -->
+            <div id="file-list" class="flex-1 overflow-y-auto p-2 space-y-1">
+                <!-- Populated by JS -->
+            </div>
+
+            <!-- Quick Markdown Drop Box -->
+            <div class="p-3 border-t shrink-0" style="border-color: var(--border-color)">
+                <div id="sidebar-dropzone" class="border-2 border-dashed rounded-xl p-3 text-center cursor-pointer hover-item transition-all" style="border-color: var(--text-muted)">
+                    <i class="fa-solid fa-file-arrow-up text-lg text-indigo-500 mb-1"></i>
+                    <p class="text-xs font-medium">แตะหรือลากไฟล์ .md มาวาง</p>
+                    <p class="text-[10px]" style="color: var(--text-muted)">เปิดอ่านหลายไฟล์พร้อมกันได้</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Center Content: Split / Editor / Reader -->
+        <main id="main-workspace" class="flex-1 flex flex-col lg:flex-row overflow-hidden relative min-w-0">
+
+            <!-- Left Pane: Raw Markdown Editor (Hidden in Reader Mode) -->
+            <section id="editor-pane" class="hidden flex-1 flex flex-col border-b lg:border-b-0 lg:border-r h-1/2 lg:h-full overflow-hidden surface-panel min-w-0" style="border-color: var(--border-color)">
+                <!-- Quick Formatting Toolbar -->
+                <div class="px-3 py-1.5 border-b flex items-center justify-between gap-1 overflow-x-auto shrink-0 surface-sidebar" style="border-color: var(--border-color)">
+                    <div class="flex items-center gap-0.5 text-xs shrink-0">
+                        <button type="button" data-insert="**ข้อความตัวหนา**" title="ตัวหนา (Bold)" class="fmt-btn p-2 sm:p-1.5 rounded hover-item cursor-pointer"><i class="fa-solid fa-bold"></i></button>
+                        <button type="button" data-insert="*ข้อความตัวเอียง*" title="ตัวเอียง (Italic)" class="fmt-btn p-2 sm:p-1.5 rounded hover-item cursor-pointer"><i class="fa-solid fa-italic"></i></button>
+                        <button type="button" data-insert="~~ขีดฆ่า~~" title="ขีดฆ่า (Strikethrough)" class="fmt-btn p-2 sm:p-1.5 rounded hover-item cursor-pointer"><i class="fa-solid fa-strikethrough"></i></button>
+                        <span class="mx-1 opacity-30">|</span>
+                        <button type="button" data-insert="## หัวข้อรอง " title="หัวข้อ H2" class="fmt-btn p-2 sm:p-1.5 rounded hover-item font-bold cursor-pointer">H2</button>
+                        <button type="button" data-insert="### หัวข้อย่อย " title="หัวข้อ H3" class="fmt-btn p-2 sm:p-1.5 rounded hover-item font-bold cursor-pointer">H3</button>
+                        <span class="mx-1 opacity-30">|</span>
+                        <button type="button" data-insert="- [ ] รายการที่ต้องทำ" title="Task List" class="fmt-btn p-2 sm:p-1.5 rounded hover-item cursor-pointer"><i class="fa-regular fa-square-check"></i></button>
+                        <button type="button" data-insert="> ข้อความอ้างอิง (Blockquote)" title="คำพูดอ้างอิง" class="fmt-btn p-2 sm:p-1.5 rounded hover-item cursor-pointer"><i class="fa-solid fa-quote-left"></i></button>
+                        <button type="button" data-insert="codeblock" title="กล่องโค้ด (Code Block)" class="fmt-btn p-2 sm:p-1.5 rounded hover-item cursor-pointer"><i class="fa-solid fa-terminal"></i></button>
+                        <button type="button" data-insert="table" title="แทรกตาราง (Table)" class="fmt-btn p-2 sm:p-1.5 rounded hover-item cursor-pointer"><i class="fa-solid fa-table"></i></button>
+                        <button type="button" data-insert="[ชื่อลิงก์](https://example.com)" title="แทรกลิงก์" class="fmt-btn p-2 sm:p-1.5 rounded hover-item cursor-pointer"><i class="fa-solid fa-link"></i></button>
+                    </div>
+                    <span class="text-[10px] font-mono shrink-0 hidden sm:inline" style="color: var(--text-muted)">EDITOR</span>
+                </div>
+
+                <!-- File Title Rename Input inside Editor -->
+                <div class="px-4 py-2 border-b flex items-center gap-2 surface-panel shrink-0" style="border-color: var(--border-color)">
+                    <i class="fa-regular fa-file-lines text-indigo-500 text-sm"></i>
+                    <input id="active-file-title" type="text" class="bg-transparent font-semibold text-sm focus:outline-none flex-1 min-w-0" placeholder="ชื่อไฟล์.md">
+                    <span class="text-[10px] px-2 py-0.5 rounded-full surface-sidebar shrink-0" style="color: var(--text-muted)">บันทึกอัตโนมัติ</span>
+                </div>
+
+                <!-- Textarea -->
+                <textarea id="markdown-editor" class="flex-1 w-full p-4 sm:p-5 resize-none focus:outline-none select-text" placeholder="พิมพ์ข้อความ Markdown หรือวางเนื้อหาที่นี่..."></textarea>
+            </section>
+
+            <!-- Right/Center Pane: Rendered Markdown Preview -->
+            <section id="preview-pane" class="flex-1 h-1/2 lg:h-full overflow-y-auto surface-panel scroll-smooth select-text min-w-0">
+                <!-- Document Header Banner -->
+                <div class="max-w-4xl mx-auto px-4 sm:px-8 md:px-12 pt-5 pb-2 flex items-center justify-between gap-2 text-xs" style="color: var(--text-muted)">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <i class="fa-brands fa-markdown text-indigo-500 shrink-0"></i>
+                        <span id="preview-filename-label" class="font-medium truncate">welcome.md</span>
+                    </div>
+                    <div class="flex items-center gap-3 shrink-0">
+                        <span id="reading-time-badge"><i class="fa-regular fa-clock mr-1"></i>อ่าน ~1 นาที</span>
+                    </div>
+                </div>
+
+                <!-- Rendered Markdown Output -->
+                <article id="markdown-preview-container" class="max-w-4xl mx-auto px-4 sm:px-8 md:px-12 py-4 sm:py-6 markdown-body">
+                    <!-- Rendered HTML injected here -->
+                </article>
+            </section>
+
+        </main>
+
+        <!-- Right Sidebar: Auto-Generated Table of Contents (สารบัญ) -->
+        <aside id="right-toc" class="w-72 lg:w-64 surface-sidebar border-l flex flex-col shrink-0 sidebar-transition">
+            <div class="p-3 border-b flex items-center justify-between gap-2 shrink-0" style="border-color: var(--border-color)">
+                <span class="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 truncate" style="color: var(--text-secondary)">
+                    <i class="fa-solid fa-list-check text-indigo-500"></i>
+                    <span>สารบัญเอกสาร (TOC)</span>
+                </span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <span id="toc-count-badge" class="text-[11px] px-1.5 py-0.5 rounded-full surface-panel border">0</span>
+                    <button type="button" id="btn-close-toc-inner" title="ปิดแถบสารบัญ" class="p-1.5 rounded-lg hover-item text-xs cursor-pointer" style="color: var(--text-secondary)">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+            <nav id="toc-list" class="flex-1 overflow-y-auto p-3 space-y-1 text-xs">
+                <!-- Populated dynamically from H1, H2, H3 -->
+            </nav>
+        </aside>
+
+    </div>
+
+    <!-- Bottom Status Bar / Statistics -->
+    <footer id="status-footer" class="surface-panel border-t px-3 sm:px-4 py-1.5 text-[11px] flex items-center justify-between gap-2 shrink-0 z-20" style="color: var(--text-secondary)">
+        <div class="flex items-center gap-2 sm:gap-3 truncate">
+            <span class="flex items-center gap-1.5 shrink-0">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
+                <span class="hidden xs:inline">พร้อมใช้งาน</span>
+            </span>
+            <span class="hidden md:inline opacity-40">|</span>
+            <span id="stat-mode-label" class="hidden md:inline font-medium text-indigo-500 truncate">โหมด: อ่านอย่างเดียว</span>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3 font-mono shrink-0">
+            <span id="stat-words">คำ: 0</span>
+            <span class="opacity-30">•</span>
+            <span id="stat-chars">ตัวอักษร: 0</span>
+            <span class="hidden sm:inline opacity-30">•</span>
+            <span id="stat-lines" class="hidden sm:inline">บรรทัด: 0</span>
+        </div>
+    </footer>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-10 right-4 left-4 sm:left-auto sm:right-6 z-50 flex flex-col items-end gap-2 pointer-events-none"></div>
+
+    <!-- Application Logic -->
+    <script>
+        (function() {
+            // Safe fence string construction so we never break script parsing
+            const FENCE = '\x60\x60\x60';
+
+            // ==========================================
+            // 1. Sample Welcome Document (Thai & English)
+            // ==========================================
+            const WELCOME_MD_CONTENT = [
+                '# ยินดีต้อนรับสู่ MD Reader & Studio 📖✨',
+                '',
+                'สวัสดีครับพี่! นี่คือเว็บแอปพลิเคชันสำหรับ **เปิดอ่านและแก้ไขไฟล์ Markdown (`.md`)** ที่ได้รับการตรวจสอบและแก้ไขบั๊กทั้งหมดเรียบร้อยแล้ว ปุ่มทุกปุ่มสามารถกดใช้งานได้ทันที รองรับทั้ง **มือถือ แท็บเล็ต และคอมพิวเตอร์** ครับ',
+                '',
+                '> 💡 **เคล็ดลับด่วน:** กดปุ่ม **ย่อแถบด้านซ้าย** (ปุ่มมุมบนซ้ายสุด หรือปุ่ม `<<` ในแถบรายการไฟล์) เพื่อซ่อนแถบไฟล์และขยายพื้นที่อ่านเอกสารให้เต็มหน้าจอ 100% ได้เลยครับ!',
+                '',
+                '---',
+                '',
+                '## 🚀 ฟีเจอร์หลักที่พร้อมใช้งานทันที',
+                '',
+                '1. **แถบรายการไฟล์ด้านซ้ายย่อ/ยุบได้ (Collapsible Sidebar):**',
+                '   - บนคอมพิวเตอร์: กดย่อเพื่อขยายพื้นที่อ่านให้เต็มจอ และมีปุ่มลอย **`>> ไฟล์`** ที่ขอบซ้ายสุดให้กดเปิดกลับมาได้ตลอดเวลา',
+                '   - บนมือถือและแท็บเล็ต: แถบด้านซ้ายและสารบัญด้านขวาจะเลื่อนเปิด-ปิดเป็นลิ้นชัก (Drawer) ไม่เกะกะหน้าจอ',
+                '2. **เปิดอ่านและจัดการหลายไฟล์พร้อมกัน:**',
+                '   - กดปุ่ม **"เปิดไฟล์ .md"** ด้านบน หรือลากไฟล์ `.md`, `.markdown`, `.txt` จากเครื่องมาวางบนหน้าเว็บได้ทันที',
+                '   - กดปุ่ม **"สร้างใหม่"** เพื่อเขียนโน้ต Markdown ใหม่ พร้อมบันทึกข้อมูลอัตโนมัติในเบราว์เซอร์',
+                '3. **ปรับแต่งเพื่อการอ่านที่สบายตา:**',
+                '   - เลือกโหมดสีได้ 3 แบบ: ☀️ **สว่าง (Light)**, ☕ **ถนอมสายตา (Sepia)**, และ 🌙 **มืด (Dark)**',
+                '   - เปลี่ยนฟอนต์ไทยได้ 3 สไตล์ (*Anuphan*, *Sarabun*, *Prompt*) และปรับขนาดตัวอักษร `A-` / `A+` ได้ตามต้องการ',
+                '',
+                '---',
+                '',
+                '## 🧪 ตัวอย่างการแสดงผล Markdown (GFM)',
+                '',
+                '### 1. กล่องโค้ดพร้อมปุ่มคัดลอก (Syntax Highlighting)',
+                'สามารถกดปุ่ม **คัดลอกโค้ด** ที่มุมขวาบนของกล่องโค้ดได้เลยครับ:',
+                '',
+                FENCE + 'javascript',
+                '// ตัวอย่างฟังก์ชันคำนวณราคาสินค้าและภาษีมูลค่าเพิ่ม',
+                'function calculateTotal(price, vatRate = 0.07) {',
+                '    const vat = price * vatRate;',
+                '    const total = price + vat;',
+                '    console.log("ราคาสุทธิ:", total.toLocaleString(), "บาท");',
+                '    return total;',
+                '}',
+                '',
+                'calculateTotal(1500);',
+                FENCE,
+                '',
+                '### 2. ตารางข้อมูล (Responsive Tables)',
+                '',
+                '| ลำดับ | ชื่อฟีเจอร์ | สถานะการทำงาน | วิธีใช้งาน |',
+                '| :---: | :--- | :---: | :--- |',
+                '| 1 | ย่อ/ขยาย แถบไฟล์ด้านซ้าย | ✅ พร้อมใช้งาน | กดปุ่มมุมบนซ้ายสุด หรือปุ่ม `<<` |',
+                '| 2 | สลับโหมด อ่าน / คู่ / โค้ด | ✅ พร้อมใช้งาน | กดปุ่มตรงกลางแถบเมนูด้านบน |',
+                '| 3 | ค้นหาข้อความในเอกสาร | ✅ พร้อมใช้งาน | กดไอคอนแว่นขยายด้านบน |',
+                '| 4 | ส่งออกไฟล์ `.md` / พิมพ์ PDF | ✅ พร้อมใช้งาน | กดปุ่ม **ส่งออก** ด้านขวาบน |',
+                '',
+                '### 3. รายการเช็กลิสต์ที่คลิกติ๊กได้จริง (Interactive Task List)',
+                '- [x] แก้ไขบั๊กปุ่มกดให้ตอบสนองครบทุกปุ่ม 100%',
+                '- [x] ทำระบบย่อ/ยุบแถบด้านซ้าย และรองรับทุกหน้าจอ (Responsive)',
+                '- [ ] ลองกดปุ่ม **"เปิดไฟล์ .md"** เพื่อเลือกไฟล์ของพี่ขึ้นมาอ่านได้เลยครับ!'
+            ].join('\n');
+
+            // ==========================================
+            // 2. Application State & Storage Keys
+            // ==========================================
+            const STORAGE_KEY_FILES = 'md_studio_files_v2';
+            const STORAGE_KEY_PREFS = 'md_studio_prefs_v2';
+
+            let appState = {
+                files: [],
+                activeFileId: null,
+                viewMode: 'reader', // 'reader' | 'split' | 'editor'
+                theme: 'light',     // 'light' | 'sepia' | 'dark'
+                fontSize: 16,
+                fontFamily: "'Anuphan', sans-serif",
+                sidebarOpen: window.innerWidth >= 1024,
+                tocOpen: window.innerWidth >= 1280,
+                searchQuery: ''
+            };
+
+            function isMobileViewport() {
+                return window.innerWidth < 1024;
+            }
+
+            function escapeHtml(str) {
+                return String(str || '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            // ==========================================
+            // 3. Markdown Parser with Built-in Fallback
+            // ==========================================
+            function parseMarkdownSafe(markdownText) {
+                const raw = String(markdownText || '');
+                try {
+                    if (window.marked && typeof window.marked.parse === 'function') {
+                        return window.marked.parse(raw, { gfm: true, breaks: true });
+                    }
+                    if (typeof window.marked === 'function') {
+                        return window.marked(raw);
+                    }
+                } catch (err) {
+                    console.warn('Marked.js error, using fallback parser:', err);
+                }
+                return fallbackMarkdownParser(raw);
+            }
+
+            // Reliable fallback parser if CDN is blocked or offline
+            function fallbackMarkdownParser(md) {
+                let html = escapeHtml(md);
+                // Code blocks
+                const fenceRegex = new RegExp(FENCE + '([a-zA-Z0-9_-]*)\\n([\\s\\S]*?)' + FENCE, 'g');
+                html = html.replace(fenceRegex, function(_, lang, code) {
+                    return '<pre><code class="language-' + (lang || 'plaintext') + '">' + code.trim() + '</code></pre>';
+                });
+                // Headings
+                html = html.replace(/^### (.*$)/gm, '<h3>$1</h3>');
+                html = html.replace(/^## (.*$)/gm, '<h2>$1</h2>');
+                html = html.replace(/^# (.*$)/gm, '<h1>$1</h1>');
+                // Blockquotes
+                html = html.replace(/^&gt; (.*$)/gm, '<blockquote><p>$1</p></blockquote>');
+                // Horizontal Rule
+                html = html.replace(/^---$/gm, '<hr>');
+                // Bold, Italic, Strikethrough, Inline Code
+                html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+                html = html.replace(/\*(.+?)\*/g, '<em>$1</em>');
+                html = html.replace(/~~(.+?)~~/g, '<del>$1</del>');
+                html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+                // Links
+                html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+                // Line breaks
+                html = html.replace(/\n\n/g, '</p><p>');
+                return '<p>' + html + '</p>';
+            }
+
+            // ==========================================
+            // 4. Storage Load & Save
+            // ==========================================
+            function loadStateFromStorage() {
+                try {
+                    const savedPrefs = localStorage.getItem(STORAGE_KEY_PREFS);
+                    if (savedPrefs) {
+                        const parsedPrefs = JSON.parse(savedPrefs);
+                        appState = Object.assign({}, appState, parsedPrefs);
+                    }
+
+                    const savedFiles = localStorage.getItem(STORAGE_KEY_FILES);
+                    if (savedFiles) {
+                        const parsedFiles = JSON.parse(savedFiles);
+                        if (Array.isArray(parsedFiles) && parsedFiles.length > 0) {
+                            appState.files = parsedFiles;
+                        }
+                    }
+                } catch (e) {
+                    console.warn('Could not load state from localStorage:', e);
+                }
+
+                if (!Array.isArray(appState.files) || appState.files.length === 0) {
+                    const welcomeFile = {
+                        id: 'file-' + Date.now(),
+                        name: 'คู่มือการใช้งาน-Welcome.md',
+                        content: WELCOME_MD_CONTENT,
+                        updatedAt: Date.now()
+                    };
+                    appState.files = [welcomeFile];
+                    appState.activeFileId = welcomeFile.id;
+                    saveFilesToStorage();
+                }
+
+                if (!appState.activeFileId || !appState.files.some(function(f) { return f.id === appState.activeFileId; })) {
+                    appState.activeFileId = appState.files[0].id;
+                }
+            }
+
+            function saveFilesToStorage() {
+                try {
+                    localStorage.setItem(STORAGE_KEY_FILES, JSON.stringify(appState.files));
+                } catch (e) {
+                    showToast('พื้นที่เบราว์เซอร์เต็ม ไม่สามารถบันทึกอัตโนมัติได้', 'error');
+                }
+            }
+
+            function savePrefsToStorage() {
+                try {
+                    const prefsToSave = {
+                        activeFileId: appState.activeFileId,
+                        viewMode: appState.viewMode,
+                        theme: appState.theme,
+                        fontSize: appState.fontSize,
+                        fontFamily: appState.fontFamily,
+                        sidebarOpen: appState.sidebarOpen,
+                        tocOpen: appState.tocOpen
+                    };
+                    localStorage.setItem(STORAGE_KEY_PREFS, JSON.stringify(prefsToSave));
+                } catch (e) {
+                    console.warn('Failed to save preferences:', e);
+                }
+            }
+
+            function getActiveFile() {
+                return appState.files.find(function(f) { return f.id === appState.activeFileId; }) || appState.files[0];
+            }
+
+            // ==========================================
+            // 5. Render File List & Markdown Preview
+            // ==========================================
+            function renderFileList() {
+                const listEl = document.getElementById('file-list');
+                const badgeEl = document.getElementById('file-count-badge');
+                if (!listEl || !badgeEl) return;
+
+                badgeEl.textContent = appState.files.length;
+                listEl.innerHTML = '';
+
+                appState.files.forEach(function(file) {
+                    const isActive = file.id === appState.activeFileId;
+                    const item = document.createElement('div');
+                    item.className = 'group flex items-center justify-between px-3 py-2 rounded-lg cursor-pointer text-xs transition-all ' + (isActive ? 'active-tab' : 'hover-item');
+
+                    const leftPart = document.createElement('div');
+                    leftPart.className = 'flex items-center gap-2 overflow-hidden flex-1';
+                    leftPart.innerHTML = '<i class="fa-brands fa-markdown ' + (isActive ? 'text-indigo-500' : 'opacity-60') + ' text-sm shrink-0"></i>' +
+                        '<span class="truncate" title="' + escapeHtml(file.name) + '">' + escapeHtml(file.name) + '</span>';
+
+                    const deleteBtn = document.createElement('button');
+                    deleteBtn.type = 'button';
+                    deleteBtn.className = 'opacity-70 sm:opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-rose-500/20 hover:text-rose-500 transition-opacity cursor-pointer shrink-0';
+                    deleteBtn.title = 'ปิดไฟล์นี้';
+                    deleteBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+
+                    deleteBtn.onclick = function(e) {
+                        e.stopPropagation();
+                        closeFile(file.id);
+                    };
+
+                    item.onclick = function() {
+                        appState.activeFileId = file.id;
+                        if (isMobileViewport()) {
+                            appState.sidebarOpen = false;
+                            applyPreferences();
+                        }
+                        savePrefsToStorage();
+                        renderFileList();
+                        loadActiveFileIntoView();
+                    };
+
+                    item.appendChild(leftPart);
+                    item.appendChild(deleteBtn);
+                    listEl.appendChild(item);
+                });
+            }
+
+            function loadActiveFileIntoView() {
+                const file = getActiveFile();
+                if (!file) return;
+
+                const editorEl = document.getElementById('markdown-editor');
+                const titleInput = document.getElementById('active-file-title');
+                const previewFilename = document.getElementById('preview-filename-label');
+
+                if (editorEl) editorEl.value = file.content;
+                if (titleInput) titleInput.value = file.name;
+                if (previewFilename) previewFilename.textContent = file.name;
+
+                renderMarkdownPreview();
+            }
+
+            function renderMarkdownPreview() {
+                const file = getActiveFile();
+                const previewContainer = document.getElementById('markdown-preview-container');
+                if (!file || !previewContainer) return;
+
+                const rawMarkdown = file.content || '';
+                let htmlOutput = parseMarkdownSafe(rawMarkdown);
+
+                // Highlight search matches if search query is active
+                if (appState.searchQuery && appState.searchQuery.trim().length > 0) {
+                    htmlOutput = highlightSearchMatches(htmlOutput, appState.searchQuery.trim());
+                }
+
+                previewContainer.innerHTML = htmlOutput;
+
+                // Post-process DOM safely (Headings, Code Blocks, Tables, Checkboxes, Links)
+                enhanceRenderedDOM(previewContainer);
+                generateTableOfContents();
+                updateDocumentStats(rawMarkdown);
+            }
+
+            // Safe DOM enhancement (version-independent of Marked.js)
+            function enhanceRenderedDOM(container) {
+                // 1. Add clean IDs to headings
+                const headings = container.querySelectorAll('h1, h2, h3, h4, h5, h6');
+                headings.forEach(function(h, idx) {
+                    const slug = 'section-' + idx + '-' + (h.textContent || '')
+                        .toLowerCase()
+                        .trim()
+                        .replace(/[^\u0E00-\u0E7Fa-z0-9\s-]/g, '')
+                        .replace(/\s+/g, '-');
+                    h.id = slug;
+                });
+
+                // 2. Enhance Code Blocks with syntax highlighting & Copy Button
+                const preElements = container.querySelectorAll('pre');
+                preElements.forEach(function(preEl) {
+                    if (preEl.parentElement && preEl.parentElement.classList.contains('code-block-wrapper')) return;
+
+                    const codeEl = preEl.querySelector('code');
+                    let lang = 'code';
+                    if (codeEl) {
+                        const langMatch = (codeEl.className || '').match(/language-([a-zA-Z0-9_-]+)/);
+                        if (langMatch && langMatch[1]) {
+                            lang = langMatch[1];
+                        }
+                        if (window.hljs && typeof window.hljs.highlightElement === 'function') {
+                            try {
+                                window.hljs.highlightElement(codeEl);
+                            } catch (e) {}
+                        }
+                    }
+
+                    const rawCodeText = codeEl ? codeEl.textContent : preEl.textContent;
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'code-block-wrapper';
+
+                    const header = document.createElement('div');
+                    header.className = 'code-block-header';
+
+                    const langSpan = document.createElement('span');
+                    langSpan.className = 'uppercase font-semibold tracking-wider';
+                    langSpan.textContent = lang;
+
+                    const copyBtn = document.createElement('button');
+                    copyBtn.type = 'button';
+                    copyBtn.className = 'copy-code-btn flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-700/70 hover:bg-indigo-600 text-slate-200 hover:text-white transition-colors text-xs cursor-pointer';
+                    copyBtn.innerHTML = '<i class="fa-regular fa-copy"></i><span>คัดลอกโค้ด</span>';
+                    copyBtn.onclick = function() {
+                        copyToClipboard(rawCodeText);
+                        copyBtn.innerHTML = '<i class="fa-solid fa-check text-emerald-400"></i><span>คัดลอกแล้ว!</span>';
+                        setTimeout(function() {
+                            copyBtn.innerHTML = '<i class="fa-regular fa-copy"></i><span>คัดลอกโค้ด</span>';
+                        }, 1800);
+                    };
+
+                    header.appendChild(langSpan);
+                    header.appendChild(copyBtn);
+
+                    preEl.parentNode.insertBefore(wrapper, preEl);
+                    wrapper.appendChild(header);
+                    wrapper.appendChild(preEl);
+                });
+
+                // 3. Wrap Tables for responsive horizontal scrolling
+                const tables = container.querySelectorAll('table');
+                tables.forEach(function(tableEl) {
+                    if (tableEl.parentElement && tableEl.parentElement.classList.contains('table-container')) return;
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'table-container';
+                    tableEl.parentNode.insertBefore(wrapper, tableEl);
+                    wrapper.appendChild(tableEl);
+                });
+
+                // 4. Make Task List Checkboxes interactive
+                const checkboxes = container.querySelectorAll('input[type="checkbox"]');
+                checkboxes.forEach(function(checkbox, index) {
+                    checkbox.removeAttribute('disabled');
+                    checkbox.onchange = function() {
+                        toggleMarkdownCheckbox(index, checkbox.checked);
+                    };
+                });
+
+                // 5. Open external links in new tab safely
+                const links = container.querySelectorAll('a[href]');
+                links.forEach(function(a) {
+                    const href = a.getAttribute('href') || '';
+                    if (href.startsWith('http://') || href.startsWith('https://')) {
+                        a.setAttribute('target', '_blank');
+                        a.setAttribute('rel', 'noopener noreferrer');
+                    }
+                });
+            }
+
+            function toggleMarkdownCheckbox(checkboxIndex, isChecked) {
+                const file = getActiveFile();
+                if (!file) return;
+
+                let currentMatch = 0;
+                const updatedContent = file.content.replace(/^(\s*[-*+]\s+\[)([ xX])(\])/gm, function(full, prefix, state, suffix) {
+                    if (currentMatch === checkboxIndex) {
+                        currentMatch++;
+                        return prefix + (isChecked ? 'x' : ' ') + suffix;
+                    }
+                    currentMatch++;
+                    return full;
+                });
+
+                file.content = updatedContent;
+                const editorEl = document.getElementById('markdown-editor');
+                if (editorEl) editorEl.value = updatedContent;
+                saveFilesToStorage();
+                renderMarkdownPreview();
+            }
+
+            function highlightSearchMatches(html, query) {
+                const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                const regex = new RegExp('(' + escapedQuery + ')(?![^<]*>)', 'gi');
+                let matchCount = 0;
+                const highlighted = html.replace(regex, function(match) {
+                    matchCount++;
+                    return '<mark class="search-highlight">' + match + '</mark>';
+                });
+                const countEl = document.getElementById('search-count');
+                if (countEl) countEl.textContent = matchCount + ' จุด';
+                return highlighted;
+            }
+
+            function generateTableOfContents() {
+                const previewContainer = document.getElementById('markdown-preview-container');
+                const tocList = document.getElementById('toc-list');
+                const tocBadge = document.getElementById('toc-count-badge');
+                if (!previewContainer || !tocList || !tocBadge) return;
+
+                const headings = previewContainer.querySelectorAll('h1, h2, h3');
+                tocBadge.textContent = headings.length;
+                tocList.innerHTML = '';
+
+                if (headings.length === 0) {
+                    tocList.innerHTML = '<div class="text-center py-8 px-2" style="color: var(--text-muted)">' +
+                        '<i class="fa-regular fa-compass text-2xl mb-2 block opacity-50"></i>' +
+                        '<p>ไม่พบหัวข้อ (H1-H3) ในเอกสารนี้</p></div>';
+                    return;
+                }
+
+                headings.forEach(function(heading) {
+                    const level = parseInt(heading.tagName.substring(1), 10);
+                    const item = document.createElement('a');
+                    item.href = '#' + heading.id;
+
+                    const indentClass = level === 1 ? 'font-semibold' : level === 2 ? 'pl-3' : 'pl-6 opacity-80';
+                    item.className = 'block py-1.5 px-2.5 rounded-lg hover-item truncate transition-colors cursor-pointer ' + indentClass;
+                    item.textContent = heading.textContent;
+                    item.title = heading.textContent;
+
+                    item.onclick = function(e) {
+                        e.preventDefault();
+                        heading.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        if (isMobileViewport()) {
+                            appState.tocOpen = false;
+                            applyPreferences();
+                        }
+                    };
+
+                    tocList.appendChild(item);
+                });
+            }
+
+            function updateDocumentStats(text) {
+                const raw = String(text || '');
+                const cleanText = raw.trim();
+                const charCount = raw.length;
+                const lineCount = raw ? raw.split(/\r\n|\r|\n/).length : 0;
+
+                let wordCount = 0;
+                if (cleanText.length > 0) {
+                    if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+                        const segmenter = new Intl.Segmenter('th', { granularity: 'word' });
+                        const segments = segmenter.segment(cleanText);
+                        for (const seg of segments) {
+                            if (seg.isWordLike) wordCount++;
+                        }
+                    } else {
+                        wordCount = cleanText.split(/\s+/).length;
+                    }
+                }
+
+                const readingMinutes = Math.max(1, Math.ceil(wordCount / 200));
+
+                const wordsEl = document.getElementById('stat-words');
+                const charsEl = document.getElementById('stat-chars');
+                const linesEl = document.getElementById('stat-lines');
+                const readingEl = document.getElementById('reading-time-badge');
+
+                if (wordsEl) wordsEl.textContent = 'คำ: ' + wordCount.toLocaleString();
+                if (charsEl) charsEl.textContent = 'ตัวอักษร: ' + charCount.toLocaleString();
+                if (linesEl) linesEl.textContent = 'บรรทัด: ' + lineCount.toLocaleString();
+                if (readingEl) readingEl.innerHTML = '<i class="fa-regular fa-clock mr-1"></i>อ่าน ~' + readingMinutes + ' นาที';
+            }
+
+            // ==========================================
+            // 6. Apply Preferences & Responsive Layout
+            // ==========================================
+            function applyPreferences() {
+                // 1. Theme
+                const htmlEl = document.documentElement;
+                htmlEl.classList.remove('theme-light', 'theme-sepia', 'theme-dark');
+                htmlEl.classList.add('theme-' + appState.theme);
+
+                document.querySelectorAll('.theme-btn').forEach(function(btn) {
+                    if (btn.getAttribute('data-theme') === appState.theme) {
+                        btn.classList.add('bg-indigo-500/20', 'ring-1', 'ring-indigo-500');
+                    } else {
+                        btn.classList.remove('bg-indigo-500/20', 'ring-1', 'ring-indigo-500');
+                    }
+                });
+
+                // 2. Font Family & Size
+                document.documentElement.style.setProperty('--doc-font', appState.fontFamily);
+                document.documentElement.style.setProperty('--doc-font-size', appState.fontSize + 'px');
+
+                const fontSizeLabel = document.getElementById('font-size-label');
+                const mobileFontSizeLabel = document.getElementById('mobile-font-size-label');
+                const fontSelect = document.getElementById('font-family-select');
+                const mobileFontSelect = document.getElementById('mobile-font-family-select');
+
+                if (fontSizeLabel) fontSizeLabel.textContent = appState.fontSize + 'px';
+                if (mobileFontSizeLabel) mobileFontSizeLabel.textContent = appState.fontSize + 'px';
+                if (fontSelect) fontSelect.value = appState.fontFamily;
+                if (mobileFontSelect) mobileFontSelect.value = appState.fontFamily;
+
+                // 3. View Mode (Reader / Split / Editor)
+                const editorPane = document.getElementById('editor-pane');
+                const previewPane = document.getElementById('preview-pane');
+                const modeLabel = document.getElementById('stat-mode-label');
+
+                document.querySelectorAll('.view-mode-btn').forEach(function(btn) {
+                    if (btn.getAttribute('data-mode') === appState.viewMode) {
+                        btn.classList.add('accent-btn', 'shadow-sm');
+                    } else {
+                        btn.classList.remove('accent-btn', 'shadow-sm');
+                    }
+                });
+
+                if (editorPane && previewPane) {
+                    if (appState.viewMode === 'reader') {
+                        editorPane.classList.add('hidden');
+                        previewPane.classList.remove('hidden', 'h-1/2');
+                        previewPane.classList.add('h-full');
+                        if (modeLabel) modeLabel.textContent = 'โหมด: อ่านอย่างเดียว (Reader View)';
+                    } else if (appState.viewMode === 'split') {
+                        editorPane.classList.remove('hidden', 'h-full');
+                        editorPane.classList.add('h-1/2', 'lg:h-full');
+                        previewPane.classList.remove('hidden', 'h-full');
+                        previewPane.classList.add('h-1/2', 'lg:h-full');
+                        if (modeLabel) modeLabel.textContent = 'โหมด: แบ่งหน้าจอ (Split View)';
+                    } else if (appState.viewMode === 'editor') {
+                        editorPane.classList.remove('hidden', 'h-1/2');
+                        editorPane.classList.add('h-full');
+                        previewPane.classList.add('hidden');
+                        if (modeLabel) modeLabel.textContent = 'โหมด: แก้ไขโค้ด (Raw Editor)';
+                    }
+                }
+
+                // 4. Collapsible Left Sidebar & Right TOC
+                const leftSidebar = document.getElementById('left-sidebar');
+                const rightToc = document.getElementById('right-toc');
+                const backdrop = document.getElementById('drawer-backdrop');
+                const floatingExpandBtn = document.getElementById('floating-sidebar-expand');
+                const toggleSidebarBtn = document.getElementById('btn-toggle-sidebar');
+                const toggleTocBtn = document.getElementById('btn-toggle-toc');
+
+                if (leftSidebar) {
+                    if (appState.sidebarOpen) {
+                        leftSidebar.classList.remove('is-collapsed');
+                        if (toggleSidebarBtn) toggleSidebarBtn.classList.add('ring-1', 'ring-indigo-500');
+                        if (floatingExpandBtn) {
+                            floatingExpandBtn.classList.add('hidden');
+                            floatingExpandBtn.classList.remove('flex');
+                        }
+                    } else {
+                        leftSidebar.classList.add('is-collapsed');
+                        if (toggleSidebarBtn) toggleSidebarBtn.classList.remove('ring-1', 'ring-indigo-500');
+                        if (floatingExpandBtn) {
+                            floatingExpandBtn.classList.remove('hidden');
+                            floatingExpandBtn.classList.add('flex');
+                        }
+                    }
+                }
+
+                if (rightToc) {
+                    if (appState.tocOpen) {
+                        rightToc.classList.remove('is-collapsed');
+                        if (toggleTocBtn) toggleTocBtn.classList.add('ring-1', 'ring-indigo-500', 'text-indigo-500');
+                    } else {
+                        rightToc.classList.add('is-collapsed');
+                        if (toggleTocBtn) toggleTocBtn.classList.remove('ring-1', 'ring-indigo-500', 'text-indigo-500');
+                    }
+                }
+
+                // Mobile Backdrop Overlay (never blocks clicks when hidden)
+                if (backdrop) {
+                    if (isMobileViewport() && (appState.sidebarOpen || appState.tocOpen)) {
+                        backdrop.classList.remove('hidden', 'pointer-events-none');
+                    } else {
+                        backdrop.classList.add('hidden', 'pointer-events-none');
+                    }
+                }
+            }
+
+            // ==========================================
+            // 7. File Operations & Clipboard Helpers
+            // ==========================================
+            function handleFilesSelected(fileList) {
+                if (!fileList || fileList.length === 0) return;
+
+                Array.from(fileList).forEach(function(file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        const content = e.target.result;
+                        const newFileObj = {
+                            id: 'file-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7),
+                            name: file.name,
+                            content: content,
+                            updatedAt: Date.now()
+                        };
+                        appState.files.unshift(newFileObj);
+                        appState.activeFileId = newFileObj.id;
+                        if (isMobileViewport()) {
+                            appState.sidebarOpen = false;
+                            applyPreferences();
+                        }
+                        saveFilesToStorage();
+                        savePrefsToStorage();
+                        renderFileList();
+                        loadActiveFileIntoView();
+                        showToast('เปิดไฟล์ "' + file.name + '" เรียบร้อยแล้ว', 'success');
+                    };
+                    reader.onerror = function() {
+                        showToast('ไม่สามารถอ่านไฟล์ "' + file.name + '" ได้', 'error');
+                    };
+                    reader.readAsText(file, 'UTF-8');
+                });
+            }
+
+            function createNewFile() {
+                const untitledCount = appState.files.filter(function(f) { return f.name.indexOf('เอกสารใหม่') === 0; }).length + 1;
+                const newFile = {
+                    id: 'file-' + Date.now(),
+                    name: 'เอกสารใหม่-' + untitledCount + '.md',
+                    content: '# เอกสารใหม่ ' + untitledCount + '\n\nเริ่มพิมพ์เนื้อหา Markdown ที่นี่ได้เลยครับ...\n',
+                    updatedAt: Date.now()
+                };
+                appState.files.unshift(newFile);
+                appState.activeFileId = newFile.id;
+                if (appState.viewMode === 'reader') {
+                    appState.viewMode = 'split';
+                }
+                if (isMobileViewport()) {
+                    appState.sidebarOpen = false;
+                }
+                applyPreferences();
+                saveFilesToStorage();
+                savePrefsToStorage();
+                renderFileList();
+                loadActiveFileIntoView();
+                showToast('สร้างเอกสารใหม่แล้ว', 'success');
+            }
+
+            function closeFile(fileId) {
+                if (appState.files.length <= 1) {
+                    showToast('ต้องมีไฟล์เปิดอยู่อย่างน้อย 1 ไฟล์ครับ', 'info');
+                    return;
+                }
+                appState.files = appState.files.filter(function(f) { return f.id !== fileId; });
+                if (appState.activeFileId === fileId) {
+                    appState.activeFileId = appState.files[0].id;
+                }
+                saveFilesToStorage();
+                savePrefsToStorage();
+                renderFileList();
+                loadActiveFileIntoView();
+                showToast('ปิดไฟล์เรียบร้อยแล้ว', 'info');
+            }
+
+            function copyToClipboard(text) {
+                try {
+                    const tempTextArea = document.createElement('textarea');
+                    tempTextArea.value = text;
+                    tempTextArea.style.position = 'fixed';
+                    tempTextArea.style.left = '-9999px';
+                    document.body.appendChild(tempTextArea);
+                    tempTextArea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(tempTextArea);
+                } catch (e) {
+                    console.warn('Clipboard copy failed:', e);
+                }
+            }
+
+            function downloadActiveMarkdown() {
+                const file = getActiveFile();
+                if (!file) return;
+                const blob = new Blob([file.content], { type: 'text/markdown;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = file.name.endsWith('.md') ? file.name : file.name + '.md';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast('ดาวน์โหลด "' + a.download + '" สำเร็จ!', 'success');
+            }
+
+            function showToast(message, type) {
+                const container = document.getElementById('toast-container');
+                if (!container) return;
+                const toast = document.createElement('div');
+                const iconMap = {
+                    success: 'fa-circle-check text-emerald-400',
+                    error: 'fa-circle-exclamation text-rose-400',
+                    info: 'fa-circle-info text-indigo-400'
+                };
+                toast.className = 'bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2.5 text-xs sm:text-sm pointer-events-auto transition-all duration-300';
+                toast.innerHTML = '<i class="fa-solid ' + (iconMap[type] || iconMap.info) + '"></i><span>' + escapeHtml(message) + '</span>';
+                container.appendChild(toast);
+
+                setTimeout(function() {
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateY(10px)';
+                    setTimeout(function() { toast.remove(); }, 300);
+                }, 2600);
+            }
+
+            // ==========================================
+            // 8. Bind All UI Events Safely
+            // ==========================================
+            function bindEvents() {
+                const fileInput = document.getElementById('file-input');
+                const openFileBtn = document.getElementById('btn-open-file');
+                const sidebarDropzone = document.getElementById('sidebar-dropzone');
+
+                if (openFileBtn && fileInput) {
+                    openFileBtn.onclick = function() { fileInput.click(); };
+                }
+                if (sidebarDropzone && fileInput) {
+                    sidebarDropzone.onclick = function() { fileInput.click(); };
+                }
+                if (fileInput) {
+                    fileInput.onchange = function(e) {
+                        handleFilesSelected(e.target.files);
+                        fileInput.value = '';
+                    };
+                }
+
+                // New File & Reset Sample Guide
+                const newFileBtn = document.getElementById('btn-new-file');
+                if (newFileBtn) newFileBtn.onclick = createNewFile;
+
+                const resetWelcomeBtn = document.getElementById('btn-reset-welcome');
+                if (resetWelcomeBtn) {
+                    resetWelcomeBtn.onclick = function() {
+                        const welcomeFile = {
+                            id: 'file-' + Date.now(),
+                            name: 'คู่มือการใช้งาน-Welcome.md',
+                            content: WELCOME_MD_CONTENT,
+                            updatedAt: Date.now()
+                        };
+                        appState.files.unshift(welcomeFile);
+                        appState.activeFileId = welcomeFile.id;
+                        if (isMobileViewport()) {
+                            appState.sidebarOpen = false;
+                            applyPreferences();
+                        }
+                        saveFilesToStorage();
+                        renderFileList();
+                        loadActiveFileIntoView();
+                        showToast('โหลดเอกสารคู่มือตัวอย่างแล้ว', 'success');
+                    };
+                }
+
+                // View Mode Buttons (Reader / Split / Editor)
+                document.querySelectorAll('.view-mode-btn').forEach(function(btn) {
+                    btn.onclick = function() {
+                        appState.viewMode = btn.getAttribute('data-mode') || 'reader';
+                        applyPreferences();
+                        savePrefsToStorage();
+                    };
+                });
+
+                // Theme Buttons (Light / Sepia / Dark)
+                document.querySelectorAll('.theme-btn').forEach(function(btn) {
+                    btn.onclick = function() {
+                        appState.theme = btn.getAttribute('data-theme') || 'light';
+                        applyPreferences();
+                        savePrefsToStorage();
+                    };
+                });
+
+                // Font Family Selectors
+                const handleFontFamilyChange = function(val) {
+                    appState.fontFamily = val;
+                    applyPreferences();
+                    savePrefsToStorage();
+                };
+                const fontSelect = document.getElementById('font-family-select');
+                const mobileFontSelect = document.getElementById('mobile-font-family-select');
+                if (fontSelect) fontSelect.onchange = function(e) { handleFontFamilyChange(e.target.value); };
+                if (mobileFontSelect) mobileFontSelect.onchange = function(e) { handleFontFamilyChange(e.target.value); };
+
+                // Font Size A- / A+
+                const decFont = function() {
+                    if (appState.fontSize > 12) {
+                        appState.fontSize -= 1;
+                        applyPreferences();
+                        savePrefsToStorage();
+                    }
+                };
+                const incFont = function() {
+                    if (appState.fontSize < 28) {
+                        appState.fontSize += 1;
+                        applyPreferences();
+                        savePrefsToStorage();
+                    }
+                };
+                const btnFontDec = document.getElementById('btn-font-dec');
+                const btnFontInc = document.getElementById('btn-font-inc');
+                const btnMobFontDec = document.getElementById('btn-mobile-font-dec');
+                const btnMobFontInc = document.getElementById('btn-mobile-font-inc');
+                if (btnFontDec) btnFontDec.onclick = decFont;
+                if (btnFontInc) btnFontInc.onclick = incFont;
+                if (btnMobFontDec) btnMobFontDec.onclick = decFont;
+                if (btnMobFontInc) btnMobFontInc.onclick = incFont;
+
+                // Mobile Settings Bar Toggle
+                const mobileSettingsBar = document.getElementById('mobile-settings-bar');
+                const mobileAppearanceBtn = document.getElementById('btn-mobile-appearance');
+                if (mobileAppearanceBtn && mobileSettingsBar) {
+                    mobileAppearanceBtn.onclick = function() {
+                        if (mobileSettingsBar.classList.contains('hidden')) {
+                            mobileSettingsBar.classList.remove('hidden');
+                            mobileSettingsBar.classList.add('flex');
+                        } else {
+                            mobileSettingsBar.classList.add('hidden');
+                            mobileSettingsBar.classList.remove('flex');
+                        }
+                    };
+                }
+
+                // Collapsible Left Sidebar Toggles
+                const toggleLeftSidebar = function() {
+                    appState.sidebarOpen = !appState.sidebarOpen;
+                    if (isMobileViewport() && appState.sidebarOpen) {
+                        appState.tocOpen = false;
+                    }
+                    applyPreferences();
+                    savePrefsToStorage();
+                };
+                const btnToggleSidebar = document.getElementById('btn-toggle-sidebar');
+                const btnCollapseInner = document.getElementById('btn-collapse-sidebar-inner');
+                const btnFloatingExpand = document.getElementById('floating-sidebar-expand');
+                if (btnToggleSidebar) btnToggleSidebar.onclick = toggleLeftSidebar;
+                if (btnCollapseInner) btnCollapseInner.onclick = toggleLeftSidebar;
+                if (btnFloatingExpand) btnFloatingExpand.onclick = toggleLeftSidebar;
+
+                // Collapsible Right TOC Toggles
+                const toggleRightToc = function() {
+                    appState.tocOpen = !appState.tocOpen;
+                    if (isMobileViewport() && appState.tocOpen) {
+                        appState.sidebarOpen = false;
+                    }
+                    applyPreferences();
+                    savePrefsToStorage();
+                };
+                const btnToggleToc = document.getElementById('btn-toggle-toc');
+                const btnCloseTocInner = document.getElementById('btn-close-toc-inner');
+                if (btnToggleToc) btnToggleToc.onclick = toggleRightToc;
+                if (btnCloseTocInner) btnCloseTocInner.onclick = toggleRightToc;
+
+                // Mobile Drawer Backdrop Click
+                const backdrop = document.getElementById('drawer-backdrop');
+                if (backdrop) {
+                    backdrop.onclick = function() {
+                        appState.sidebarOpen = false;
+                        appState.tocOpen = false;
+                        applyPreferences();
+                    };
+                }
+
+                // Window Resize
+                window.addEventListener('resize', function() {
+                    applyPreferences();
+                });
+
+                // Live Markdown Editor Input
+                const editorEl = document.getElementById('markdown-editor');
+                if (editorEl) {
+                    editorEl.oninput = function() {
+                        const file = getActiveFile();
+                        if (!file) return;
+                        file.content = editorEl.value;
+                        file.updatedAt = Date.now();
+                        saveFilesToStorage();
+                        renderMarkdownPreview();
+                    };
+                }
+
+                // Active File Title Rename
+                const titleInput = document.getElementById('active-file-title');
+                if (titleInput) {
+                    titleInput.oninput = function() {
+                        const file = getActiveFile();
+                        if (!file) return;
+                        file.name = titleInput.value || 'untitled.md';
+                        const previewFilename = document.getElementById('preview-filename-label');
+                        if (previewFilename) previewFilename.textContent = file.name;
+                        saveFilesToStorage();
+                        renderFileList();
+                    };
+                }
+
+                // Formatting Toolbar Buttons inside Editor
+                document.querySelectorAll('.fmt-btn').forEach(function(btn) {
+                    btn.onclick = function() {
+                        if (!editorEl) return;
+                        let snippet = btn.getAttribute('data-insert') || '';
+                        if (snippet === 'codeblock') {
+                            snippet = FENCE + 'javascript\n// เขียนโค้ดที่นี่\nconsole.log("Hello!");\n' + FENCE;
+                        } else if (snippet === 'table') {
+                            snippet = '| หัวตาราง 1 | หัวตาราง 2 |\n| :--- | :--- |\n| ข้อมูล 1 | ข้อมูล 2 |';
+                        }
+                        const start = editorEl.selectionStart || 0;
+                        const end = editorEl.selectionEnd || 0;
+                        const text = editorEl.value;
+                        editorEl.value = text.substring(0, start) + snippet + text.substring(end);
+                        editorEl.focus();
+                        if (editorEl.oninput) editorEl.oninput();
+                    };
+                });
+
+                // Search Bar Popup
+                const searchPopup = document.getElementById('search-bar-popup');
+                const searchInput = document.getElementById('search-input');
+                const btnToggleSearch = document.getElementById('btn-toggle-search');
+                const btnClearSearch = document.getElementById('btn-clear-search');
+
+                if (btnToggleSearch && searchPopup) {
+                    btnToggleSearch.onclick = function() {
+                        if (searchPopup.classList.contains('hidden')) {
+                            searchPopup.classList.remove('hidden');
+                            searchPopup.classList.add('flex');
+                            if (searchInput) searchInput.focus();
+                        } else {
+                            searchPopup.classList.add('hidden');
+                            searchPopup.classList.remove('flex');
+                            appState.searchQuery = '';
+                            if (searchInput) searchInput.value = '';
+                            renderMarkdownPreview();
+                        }
+                    };
+                }
+                if (searchInput) {
+                    searchInput.oninput = function() {
+                        appState.searchQuery = searchInput.value;
+                        renderMarkdownPreview();
+                    };
+                }
+                if (btnClearSearch && searchPopup) {
+                    btnClearSearch.onclick = function() {
+                        appState.searchQuery = '';
+                        if (searchInput) searchInput.value = '';
+                        const countEl = document.getElementById('search-count');
+                        if (countEl) countEl.textContent = '0 จุด';
+                        searchPopup.classList.add('hidden');
+                        searchPopup.classList.remove('flex');
+                        renderMarkdownPreview();
+                    };
+                }
+
+                // Export Dropdown Menu
+                const exportBtn = document.getElementById('btn-export-menu');
+                const exportDropdown = document.getElementById('export-dropdown');
+                if (exportBtn && exportDropdown) {
+                    exportBtn.onclick = function(e) {
+                        e.stopPropagation();
+                        exportDropdown.classList.toggle('hidden');
+                    };
+                    window.addEventListener('click', function() {
+                        exportDropdown.classList.add('hidden');
+                    });
+                }
+
+                const btnDownloadMd = document.getElementById('btn-download-md');
+                const btnCopyMd = document.getElementById('btn-copy-md');
+                const btnCopyHtml = document.getElementById('btn-copy-html');
+                const btnPrintPdf = document.getElementById('btn-print-pdf');
+
+                if (btnDownloadMd) btnDownloadMd.onclick = downloadActiveMarkdown;
+                if (btnCopyMd) {
+                    btnCopyMd.onclick = function() {
+                        const file = getActiveFile();
+                        if (!file) return;
+                        copyToClipboard(file.content);
+                        showToast('คัดลอกโค้ด Markdown ลงคลิปบอร์ดแล้ว!', 'success');
+                    };
+                }
+                if (btnCopyHtml) {
+                    btnCopyHtml.onclick = function() {
+                        const container = document.getElementById('markdown-preview-container');
+                        if (!container) return;
+                        copyToClipboard(container.innerHTML);
+                        showToast('คัดลอกโค้ด HTML ลงคลิปบอร์ดแล้ว!', 'success');
+                    };
+                }
+                if (btnPrintPdf) {
+                    btnPrintPdf.onclick = function() {
+                        window.print();
+                    };
+                }
+
+                // Full-Window Drag & Drop
+                const dropOverlay = document.getElementById('drop-overlay');
+                let dragCounter = 0;
+
+                window.addEventListener('dragenter', function(e) {
+                    e.preventDefault();
+                    dragCounter++;
+                    if (dropOverlay) {
+                        dropOverlay.classList.remove('hidden', 'pointer-events-none');
+                        dropOverlay.classList.add('flex');
+                    }
+                });
+
+                window.addEventListener('dragleave', function(e) {
+                    e.preventDefault();
+                    dragCounter--;
+                    if (dragCounter <= 0) {
+                        dragCounter = 0;
+                        if (dropOverlay) {
+                            dropOverlay.classList.add('hidden', 'pointer-events-none');
+                            dropOverlay.classList.remove('flex');
+                        }
+                    }
+                });
+
+                window.addEventListener('dragover', function(e) {
+                    e.preventDefault();
+                });
+
+                window.addEventListener('drop', function(e) {
+                    e.preventDefault();
+                    dragCounter = 0;
+                    if (dropOverlay) {
+                        dropOverlay.classList.add('hidden', 'pointer-events-none');
+                        dropOverlay.classList.remove('flex');
+                    }
+                    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                        handleFilesSelected(e.dataTransfer.files);
+                    }
+                });
+            }
+
+            // ==========================================
+            // 9. Initialize App Immediately
+            // ==========================================
+            function initApp() {
+                loadStateFromStorage();
+                if (isMobileViewport()) {
+                    appState.sidebarOpen = false;
+                    appState.tocOpen = false;
+                }
+                bindEvents();
+                applyPreferences();
+                renderFileList();
+                loadActiveFileIntoView();
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initApp);
+            } else {
+                initApp();
+            }
+        })();
+    </script>
+</body>
+</html>

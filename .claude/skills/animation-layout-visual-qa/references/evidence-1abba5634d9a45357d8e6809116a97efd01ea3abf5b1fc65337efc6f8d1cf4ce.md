@@ -1,0 +1,1 @@
+{"type":"last-prompt","lastPrompt":"ลอง  รีเช็ค ดู เคส อื่นๆ ด้วยปัญหา อื่นๆอีก"} ... "ทดสอบ: rsync doctor-kid ไป scratchpad (ไม่เอา out/) แล้วใช้ mk.js สร้าง scene ทดสอบทุกแบบ (มีอยู่แล้วที่ scratchpad/dk/mk.js) → node engine/render.js stills <เวลาท้ายฉาก> (zsh ใช้ ${=TS}) → ffmpeg ครอป y380 h900 แล้ว tile 4x3 → ดูภาพ ห้ามแตะ doctor-kid/scene.js และ clip/ ของจริง"

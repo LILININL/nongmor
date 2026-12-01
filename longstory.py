@@ -77,14 +77,27 @@ STYLES = {
                 "painterly detailed backgrounds, clean outlines, gentle cinematic lighting, slightly muted nostalgic colors, emotional and "
                 "heartfelt (not cutesy, not bright saturated anime). Landscape 16:9. No text, no letters, no speech bubbles anywhere "
                 "(signs and labels stay blank)."),
+    # เรื่องซึ้ง (ผู้ใช้ 2026-11-23 เลือกจากภาพตัวอย่าง previews/drama-style-20261123: เบื่อสติ๊กแมน อยากได้ตัวคนน่ารัก)
+    "watercolor": ("สีน้ำ", ASSETS / "watercolor-style.jpg",
+                   "Art style for EVERY image (match the attached style-ref.jpg): soft watercolor and colored-pencil children's picture "
+                   "book, cute round-faced people with big heads and small bodies, rosy cheeks, gentle expressive faces, warm paper "
+                   "texture, simple light backgrounds with plenty of white space, warm nostalgic light. Landscape 16:9. "
+                   "No text, no letters, no speech bubbles anywhere (signs and labels stay blank)."),
+    "clay": ("ดินปั้น", ASSETS / "clay-style.jpg",
+             "Art style for EVERY image (match the attached style-ref.jpg): cute 3D claymation / plasticine figures, chibi people "
+             "with big heads, visible fingerprint clay texture, handmade miniature sets, soft warm studio lighting, shallow depth "
+             "of field, cinematic and heartfelt. Landscape 16:9. No text, no letters, no speech bubbles anywhere "
+             "(signs and labels stay blank)."),
 }
+# เรื่องซึ้ง: ลายภาพที่ใช้ได้ ชื่อแท็บ
+DRAMA_STYLES = ("watercolor", "clay")
 STYLE = STYLES["stick"][2]
 NONGMOR_LOOK = ("nongmor = the channel mascot Nong Mor, a little GIRL doctor (attached nongmor-girl.jpg, keep her EXACTLY): fluffy silver-white "
                 "bob hair with one ahoge curl and a pink clip, round gold glasses, doctor's head mirror on a black headband, white lab coat, "
                 "black stethoscope, orange bow tie, mint shirt, navy shorts, white sneakers")
 
 PLAN_PROMPT = """เขียนบทคลิปเรื่องยาวแนวนอน ภาษาไทย ยาวประมาณ {seconds} วินาที (บทพากย์รวมประมาณ {chars} ตัวอักษร) ภาพประกอบเป็นการ์ตูน{look}
-ผู้เล่าคือ "น้องหมอ" ตัวการ์ตูนประจำช่อง เป็นเด็กผู้หญิงหมอผมสีเงิน ใส่แว่น พูดลงท้าย ค่ะ/คะ/นะคะ
+ผู้เล่าคือ "น้องหมอ" ตัวการ์ตูนประจำช่อง เป็นเด็กผู้หญิงหมอผมสีเงิน ใส่แว่น พูดลงท้าย "ค่ะ" ในประโยคบอกเล่า "คะ" เฉพาะประโยคคำถาม (ห้ามใช้ "คะ" ท้ายประโยคบอกเล่า) ไม่ต้องลงหางเสียงทุกประโยค
 เรื่อง: {idea}
 - เรื่องแต่งได้ แนวละครซึ้ง กินใจ ครอบครัว มิตรภาพ ลุ้น หรือเรื่องที่คนอยากฟังจนจบ (ไม่เอาแนวเอาชีวิตรอดในโลกซอมบี้) ไม่ซ้ำเรื่องเหล่านี้: {used}
 - ห้ามอ้างว่าเป็นเรื่องจริงถ้าแต่งขึ้น
@@ -146,7 +159,7 @@ def hunt_jokes(idea, used, ai, log):
 
 BRAIN_PROMPT = """เขียนบทคลิปสั้นแนวตั้ง (TikTok/Shorts) ภาษาไทย ยาวประมาณ {seconds} วินาที (บทพากย์รวมประมาณ {chars} ตัวอักษร) ภาพประกอบเป็นการ์ตูนสติ๊กแมน
 แนว "ถอดสมอง": ตลก ไร้สาระ ไม่ต้องมีสาระ ไม่ต้องมีเหตุผล เรื่อยเปื่อย ดูแล้วขำ
-ผู้เล่าคือ "น้องหมอ" ตัวการ์ตูนประจำช่อง เป็นเด็กผู้หญิงหมอผมสีเงิน ใส่แว่น พูดลงท้าย ค่ะ/คะ/นะคะ
+ผู้เล่าคือ "น้องหมอ" ตัวการ์ตูนประจำช่อง เป็นเด็กผู้หญิงหมอผมสีเงิน ใส่แว่น พูดลงท้าย "ค่ะ" ในประโยคบอกเล่า "คะ" เฉพาะประโยคคำถาม (ห้ามใช้ "คะ" ท้ายประโยคบอกเล่า) ไม่ต้องลงหางเสียงทุกประโยค
 รูปแบบคลิปนี้: {flavor}
 วัตถุดิบมุกจากเน็ต (ของจริงที่คนขำมาแล้ว เล่าให้กระชับเป็นภาษาพูด ห้ามเปลี่ยนมุกตบ ห้ามแต่งมุกใหม่แทน):
 {idea}
@@ -177,6 +190,60 @@ PUNCHUP_PROMPT = """คุณคือนักเขียนมุกตลก
 ประโยคสุดท้ายที่ขอค่าอาหารแมวต้องคงไว้
 ตอบเป็น JSON อย่างเดียว รูปแบบเดิมทั้งก้อน เพิ่ม "scores": [คะแนนเดิมทีละฉาก]:
 {plan}"""
+
+
+# โหมด "เรื่องซึ้ง" (ผู้ใช้ 2026-11-23): ละครสะท้อนชีวิต จิตวิทยา การแพทย์ what if แนวโฆษณาไวรัลไทย/ต่างประเทศที่คนดูเยอะ
+# ผู้ใช้เลือก "แต่งใหม่ตามแนวเรื่องฮิต" = ค้นว่าเรื่องแนวไหนกำลังฮิตแล้วแต่งเรื่องใหม่ ไม่เล่าพล็อตโฆษณาเดิมซ้ำ (ลิขสิทธิ์/โดนเคลม)
+DRAMA_GENRES = {
+    "family": "ซึ้ง ครอบครัว พ่อแม่ลูก ปู่ย่าตายาย ความเสียสละที่ไม่มีใครเห็น",
+    "life": "สะท้อนชีวิต ความใจดีเล็กๆ ที่ย้อนกลับมา คนแปลกหน้า ความอดทน",
+    "mind": "จิตวิทยา ความเหงา ความกดดัน การให้อภัย การเข้าใจคนอื่น ตัดสินคนจากภายนอก",
+    "medical": "การแพทย์ หมอ พยาบาล คนไข้ โรคร้าย การดูแลกันในโรงพยาบาล",
+    "whatif": "what if ถ้า... ชีวิตเปลี่ยนไปถ้าเลือกอีกทาง ย้อนเวลาได้ เห็นอนาคต",
+}
+DRAMA_HUNT_PROMPT = """ค้นเว็บหาเรื่องเล่า/โฆษณาแนว {genre} ที่ไวรัลจริง คนดูเยอะ คนแชร์และคอมเมนต์ว่าร้องไห้หรือกินใจ
+- ค้นเว็บจริง 3-5 ครั้ง ทั้งโฆษณาไทย (เช่น ประกันชีวิต สสส. ธนาคาร) และต่างประเทศ (ญี่ปุ่น เกาหลี จีน ไต้หวัน ตะวันตก) รวมเรื่องเล่าที่คนแชร์ในโซเชียล
+- หัวข้อที่ผู้ใช้อยากได้ (ถ้ามี): {idea}
+- ไม่ซ้ำเรื่องเหล่านี้: {used}
+- สรุปเฉพาะ "เทคนิคการเล่า" ที่ทำให้คนอิน แบบไม่ผูกกับเนื้อเรื่อง (เช่น ซ่อนรายละเอียดเล็กๆ ไว้ต้นเรื่องแล้วให้มีความหมายตอนเฉลย,
+  ให้คนดูตัดสินตัวละครผิดก่อนเฉลย) ห้ามเล่าว่าเรื่องเกิดอะไรขึ้น ใครเป็นใคร เพราะจะเอาไปแต่งเรื่องใหม่ที่ไม่ซ้ำ
+ตอบเป็น JSON อย่างเดียว: {{"items": [{{"title": "ชื่อโฆษณา/เรื่อง", "why": "เทคนิคการเล่าที่ทำให้คนอิน (ไม่ใช่เนื้อเรื่อง)",
+ "source": "ลิงก์ที่มา", "score": ความไวรัล 1-10}}]}} 4-6 รายการ เรียงจากไวรัลสุด"""
+DRAMA_PROMPT = """เขียนบทคลิปเรื่องยาวแนวนอน ภาษาไทย ยาวประมาณ {seconds} วินาที (บทพากย์รวมประมาณ {chars} ตัวอักษร) ภาพประกอบเป็นตัวคนน่ารักลาย{look}
+ผู้เล่าคือ "น้องหมอ" ตัวการ์ตูนประจำช่อง เป็นเด็กผู้หญิงหมอผมสีเงิน ใส่แว่น พูดลงท้าย "ค่ะ" ในประโยคบอกเล่า "คะ" เฉพาะประโยคคำถาม (ห้ามใช้ "คะ" ท้ายประโยคบอกเล่า) ไม่ต้องลงหางเสียงทุกประโยค
+แนวเรื่อง: {genre}
+เทคนิคจากเรื่องที่ไวรัลจริงในแนวนี้ (ใช้แค่เทคนิคการเล่า แต่งเรื่องใหม่ทั้งหมด):
+{idea}
+- ตัวละครหลัก ความสัมพันธ์หลัก อาชีพ สถานที่ ปม และจุดหักมุม ต้องต่างจากเรื่องในรายการข้างบนทุกเรื่อง
+  (เช่น ถ้าเรื่องต้นแบบคือพ่อแอบตามดูแลลูกที่อายพ่อ ห้ามใช้ปมแบบนั้น) ห้ามใช้ชื่อตัวละคร แบรนด์ หรือฉากเด่นของเรื่องเหล่านั้น
+- เรื่องแต่งใหม่ ห้ามอ้างว่าเป็นเรื่องจริง ห้ามบอกว่ามาจากโฆษณา ไม่ซ้ำเรื่องเหล่านี้: {used}
+- ห้ามใช้ตัวละครซ้ำกับคลิปก่อนๆ: {cast}
+- โครงแบบโฆษณาไวรัล: ฉากแรกปมหรือภาพที่ชวนสงสัยทันที (ไม่ทักทาย) → ชีวิตธรรมดาที่มีรายละเอียดเล็กๆ ซ่อนไว้ → คนดูเข้าใจผิดหรือตัดสินตัวละคร
+  → จุดหักมุมเฉลยความจริง (รายละเอียดที่ซ่อนไว้กลับมามีความหมาย) → จุดพีคทางอารมณ์ → ปิดด้วยข้อคิดสั้นๆ ที่จำได้ ไม่เทศนายาว
+- เล่าเห็นภาพ ใช้การกระทำเล็กๆ แทนการบอกความรู้สึกตรงๆ มีบทพูดของตัวละครสั้นๆ ได้ ภาษาพูดเป็นกันเอง
+- เรื่องการแพทย์ต้องถูกต้องตามจริง ไม่ให้ข้อมูลรักษาผิดๆ
+- ไม่มีอีโมจิ ไม่มีตัวอังกฤษในบท เขียนตัวเลขเป็นคำ ใช้ "ล่ะ" ไม่ใช้ "ละ"
+- ฉากละ 1-3 ประโยค ประโยคละไม่เกิน 120 ตัวอักษร จำนวนฉากประมาณ {scenes} ฉาก
+- ประโยคสุดท้ายของเรื่อง: {outro} ลงท้ายอ้อนๆ มีหางเสียง
+""" + PLAN_TAIL
+
+
+def hunt_drama(idea, used, ai, log):
+    """หาเรื่อง/โฆษณาซึ้งที่ไวรัลจริง คืน (แนวเรื่อง, สรุปว่าทำไมคนอิน, ลิงก์ที่มา) ค้นไม่เจอ = แต่งจากแนวอย่างเดียว (ไม่ล้ม)"""
+    genre = DRAMA_GENRES[random.choice(list(DRAMA_GENRES))]
+    log(f"ค้นหาเรื่องซึ้งที่ไวรัล: {genre.split(' ', 1)[0]}...")
+    try:
+        items = ask_ai(DRAMA_HUNT_PROMPT.format(genre=genre, idea=idea or "-", used=used), ai, web=True, log=log).get("items") or []
+    except Exception as e:
+        log(f"ค้นเรื่องไวรัลไม่สำเร็จ ({str(e)[:120]}) · แต่งจากแนวเรื่องอย่างเดียว")
+        items = []
+    items = [i for i in items if str(i.get("why") or "").strip()][:4]
+    if items:
+        log("เรื่องไวรัลที่ใช้ดูแนว: " + " · ".join(str(i.get("title") or "")[:40] for i in items))
+    material = "\n".join(f"- {i.get('title', '')}: {i['why']}" for i in items) or "-"
+    if idea:
+        material = f"ผู้ใช้อยากได้: {idea}\n{material}"
+    return genre, material, [str(i["source"]) for i in items if str(i.get("source") or "").startswith("http")]
 
 
 def clean_plan(plan):
@@ -249,19 +316,23 @@ def write_plan(work, idea, seconds, ai, log, style="stick", kind="story"):
         log("พบบทเดิมของงานนี้ ทำต่อจากเดิม")
         return json.loads(path.read_text(encoding="utf-8"))
     used = ", ".join(nongmor.history_titles()[-40:]) or "-"
-    brain = kind == "brainrot"
-    fmt, sources = "", []
+    brain, drama = kind == "brainrot", kind == "drama"
+    fmt, sources, genre = "", [], ""
     if brain:  # มุกจริงจากเน็ตเป็นวัตถุดิบ (แทนให้ AI แต่งเอง)
         fmt, idea, sources = hunt_jokes(idea, used, ai, log)
-    prompt = (BRAIN_PROMPT if brain else PLAN_PROMPT).format(
-        look="สติ๊กแมน" if style == "stick" else "ลายเส้นนิทาน", moods=", ".join(f"{k} ({v[0]})" for k, v in MOODS.items()),
+    if drama:  # ดูแนวจากเรื่องซึ้งที่ไวรัลจริง แล้วแต่งใหม่
+        genre, idea, sources = hunt_drama(idea, used, ai, log)
+    prompt = (BRAIN_PROMPT if brain else DRAMA_PROMPT if drama else PLAN_PROMPT).format(
+        look={"stick": "สติ๊กแมน", "cartoon": "ลายเส้นนิทาน"}.get(style, STYLES[style][0]), genre=genre,
+        moods=", ".join(f"{k} ({v[0]})" for k, v in MOODS.items()),
         seconds=seconds, chars=seconds * CHARS_PER_SEC, idea=idea or "ไม่ได้ให้มา คิดเรื่องใหม่เอง", used=used,
         scenes=max(5 if brain else 6, round(seconds / (BRAIN_SCENE_SECONDS if brain else SCENE_SECONDS))),
         outro=random_outro(), flavor=JOKE_FORMATS[fmt][2] if brain else "", cast=past_cast())
-    log("เขียนบทจากมุกที่หามา..." if brain else "เขียนบทเรื่องยาว...")
+    log("เขียนบทจากมุกที่หามา..." if brain else "เขียนบทเรื่องซึ้ง..." if drama else "เขียนบทเรื่องยาว...")
     plan = clean_plan(ask_ai(prompt, ai, web=False, log=log))
     # ไม่ส่งให้บรรณาธิการตลกเขียนทับ: มุกจริงฮากว่ามุกที่ AI แต่งใหม่ (punch_up เก็บไว้เผื่อใช้กับบทที่ AI แต่งเอง)
-    plan.update(vertical=brain, sources=sources, joke_format=JOKE_FORMATS[fmt][0] if brain else "")  # ถอดสมอง = แนวตั้ง 9:16
+    plan.update(vertical=brain, sources=sources, joke_format=JOKE_FORMATS[fmt][0] if brain else "",  # ถอดสมอง = แนวตั้ง 9:16
+                drama_genre=genre)
     save_json(path, plan)
     return plan
 
@@ -586,13 +657,14 @@ def credits(used):
 
 
 def make_longstory(idea="", seconds=0, log=print, ai="auto", progress=None, style="stick", kind="story", **_):
-    """style = stick (สติ๊กแมน) | cartoon (การ์ตูนลายเส้นนิทาน) · kind = story (เรื่องยาวแนวนอน) | brainrot (ถอดสมอง สั้นแนวตั้ง)
+    """style = stick | cartoon | watercolor | clay · kind = story (เรื่องยาวแนวนอน) | brainrot (ถอดสมอง สั้นแนวตั้ง) | drama (เรื่องซึ้ง แนวนอน)
     คืน (path ของไฟล์ final, plan)"""
     idea = (idea or "").strip()
-    brain = kind == "brainrot"
+    brain, drama = kind == "brainrot", kind == "drama"
     seconds = seconds or (BRAIN_SECONDS if brain else AUTO_SECONDS)
-    mode = "brainrot" if brain else style  # เก็บใน style.txt ไว้แยกงานค้างของแต่ละโหมด
-    report(progress, idea[:60] or ("ถอดสมอง" if brain else f"เรื่องยาว {STYLES[style][0]}"), 0, "เขียนบท")
+    mode = "brainrot" if brain else f"drama-{style}" if drama else style  # เก็บใน style.txt ไว้แยกงานค้างของแต่ละโหมด
+    label = "ถอดสมอง" if brain else "เรื่องซึ้ง" if drama else "เรื่องยาว"
+    report(progress, idea[:60] or (label if brain else f"{label} {STYLES[style][0]}"), 0, "เขียนบท")
     # ไม่ใส่ไอเดีย: มีงานค้างลายภาพเดียวกันที่ไม่ได้ใส่ไอเดีย ทำต่อก่อน (ภาพ/เสียงที่ทำแล้วไม่เสียซ้ำ)
     # งานเก่าก่อนมีลายภาพ (ไม่มี style.txt) = สติ๊กแมน
     same = lambda d: (d / "idea.txt").is_file() and (d / "idea.txt").read_text(encoding="utf-8") == "" and (
@@ -623,7 +695,7 @@ def make_longstory(idea="", seconds=0, log=print, ai="auto", progress=None, styl
     if (work / "cut" / "subs.ass").is_file():  # ซับเวลาจริงต่อประโยค (ไฟล์เสียงแยกประโยคถูกลบตอน finalize)
         shutil.copy(work / "cut" / "subs.ass", STEMS / f"{work.name}.ass")
     save_json(STEMS / f"{work.name}.json", plan)
-    out = finalize(clip, plan, work.name, "ถอดสมอง" if brain else "เรื่องยาว", idea or title, "-")
+    out = finalize(clip, plan, work.name, label, idea or title, "-")
     if cover:
         cover.replace(out.with_name(out.stem + ".cover.png"))
     txt = out.with_suffix(".txt")
@@ -631,7 +703,8 @@ def make_longstory(idea="", seconds=0, log=print, ai="auto", progress=None, styl
     notes = [f"เสียงพากย์: ElevenLabs (เสียงน้องหมอ, {nongmor.VOICE_MODEL})", f"ภาพ: วาดด้วย Codex · รูปหลักตัวละครอยู่ที่ {keep.relative_to(nongmor.ROOT)}",
              f"เปลี่ยนเพลงทีหลังได้จากไฟล์เสียงพากย์ล้วน: {(STEMS / work.name).relative_to(nongmor.ROOT)}.mp4"]
     if plan.get("sources"):  # ถอดสมอง: มุกเอามาจากเน็ต เก็บที่มาไว้ตรวจ/ให้เครดิต
-        notes.append(f"ที่มามุก ({plan.get('joke_format', '')}):\n" + "\n".join(plan["sources"]))
+        notes.append((f"เรื่องไวรัลที่ใช้ดูแนว ({plan.get('drama_genre', '')}) แต่งเรื่องใหม่ ไม่ได้เล่าซ้ำ:" if drama
+                      else f"ที่มามุก ({plan.get('joke_format', '')}):") + "\n" + "\n".join(plan["sources"]))
     # เครดิตเพลง/เสียงประกอบอยู่ส่วนที่โพสต์ เพราะ CC BY บังคับให้ใส่ในคำอธิบาย
     txt.write_text(nongmor.post_text(plan) + "\n\nเพลงและเสียงประกอบ:\n" + "\n".join(credits(used))
                    + "\n\n----- ข้างล่างนี้ไม่ต้องโพสต์ -----\n" + rest.lstrip("\n") + "\n" + "\n\n".join(notes) + "\n", encoding="utf-8")

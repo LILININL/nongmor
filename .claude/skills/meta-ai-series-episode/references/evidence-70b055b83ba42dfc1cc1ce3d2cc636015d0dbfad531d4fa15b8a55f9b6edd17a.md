@@ -1,0 +1,1 @@
+"command":"rm -rf ~/Documents/metaai-ep09 ~/Documents/metaai-ep10 ~/Documents/metaai-ep11; sleep 240","description":"ลบโฟลเดอร์รูปชั่วคราว แล้วรอ Meta AI สร้างตอน 9–11","run_in_background":true

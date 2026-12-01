@@ -1,0 +1,48 @@
+{
+  "output_path": "/Users/Aphiprat.C/Desktop/nongmor/mochi-ep02-box/fastmetal-test/fast.mp4",
+  "prompt": "Cute 2D cartoon animation, flat pastel colors, thick warm-brown outlines. A chubby round lavender-grey cat with a white cloud-shaped belly patch, a big fluffy curled tail with a white tip and a mint-green scarf hops into an open cardboard box in a cozy peach-walled room with a sunny window, gets stuck halfway because it is too round, and wiggles. Static camera, cheerful, smooth squash and stretch.",
+  "prompt_used": "Cute 2D cartoon animation, flat pastel colors, thick warm-brown outlines. A chubby round lavender-grey cat with a white cloud-shaped belly patch, a big fluffy curled tail with a white tip and a mint-green scarf hops into an open cardboard box in a cozy peach-walled room with a sunny window, gets stuck halfway because it is too round, and wiggles. Static camera, cheerful, smooth squash and stretch.",
+  "enhance_prompt": false,
+  "enhance_backend": null,
+  "enhance_elapsed_s": 0.0,
+  "height": 704,
+  "width": 1280,
+  "fps": 24,
+  "target_frames": 121,
+  "generated_frames": 61,
+  "seed": 1234,
+  "renoise_seed": 0,
+  "dmd_denoising_steps": [
+    1000,
+    757,
+    522
+  ],
+  "flow_shift": 5.0,
+  "warp": true,
+  "spatial_mode": "off",
+  "fast": true,
+  "fast_factor": 2,
+  "fast_spatial_scale": null,
+  "refine_scale": null,
+  "decode_backend": "taehv",
+  "prompt_encode_s": 0.006,
+  "dit_load_s": 0.017,
+  "denoise_s": 79.257,
+  "decode_s": 5.027,
+  "rife_s": 22.31,
+  "wall_total_s": 110.192,
+  "peak_gib": 8.455,
+  "latent_shape": [
+    48,
+    16,
+    44,
+    80
+  ],
+  "stage2_latent_shape": [
+    48,
+    16,
+    44,
+    80
+  ],
+  "mlx_checkpoint": "/Users/Aphiprat.C/FastVideo/FastMetal-5B-QAD"
+}

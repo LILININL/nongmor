@@ -1,0 +1,1 @@
+Bash: u=$(osascript -e 'tell application "Safari" to get URL of every tab of every window' | tr ',' '\n' | grep 'final_ep08' | head -1 | sed 's/^ *//'); [ -n "$u" ] && curl -sSL -A "Mozilla/5.0" -o ep08/meta/final_ep08_8shots.mp4 "$u" && ffprobe -v error -show_entries format=duration -of csv=p=0 ep08/meta/final_ep08_8shots.mp4 — result: 80.042667
