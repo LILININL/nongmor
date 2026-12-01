@@ -1,0 +1,48 @@
+{
+  "output_path": "/Users/Aphiprat.C/Desktop/nongmor/mochi-ep02-box/fastmetal-test/i2v-shot1.mp4",
+  "prompt": "Cute 2D cartoon animation that keeps the exact drawing style of the first frame: flat pastel colors, thick warm-brown outlines. The chubby round lavender cat with the mint scarf crouches, then hops in a bouncy arc into the open cardboard box on the left, gets stuck halfway because it is too round, and wiggles left and right. Static camera, cozy room, smooth squash and stretch.",
+  "prompt_used": "Cute 2D cartoon animation that keeps the exact drawing style of the first frame: flat pastel colors, thick warm-brown outlines. The chubby round lavender cat with the mint scarf crouches, then hops in a bouncy arc into the open cardboard box on the left, gets stuck halfway because it is too round, and wiggles left and right. Static camera, cozy room, smooth squash and stretch.",
+  "enhance_prompt": false,
+  "enhance_backend": null,
+  "enhance_elapsed_s": 0.0,
+  "height": 704,
+  "width": 1280,
+  "fps": 24,
+  "target_frames": 121,
+  "generated_frames": 61,
+  "seed": 1234,
+  "renoise_seed": 0,
+  "dmd_denoising_steps": [
+    1000,
+    757,
+    522
+  ],
+  "flow_shift": 5.0,
+  "warp": true,
+  "spatial_mode": "off",
+  "fast": true,
+  "fast_factor": 2,
+  "fast_spatial_scale": null,
+  "refine_scale": null,
+  "decode_backend": "taehv",
+  "prompt_encode_s": 52.209,
+  "dit_load_s": 0.011,
+  "denoise_s": 91.507,
+  "decode_s": 5.729,
+  "rife_s": 15.336,
+  "wall_total_s": 168.151,
+  "peak_gib": 8.456,
+  "latent_shape": [
+    48,
+    16,
+    44,
+    80
+  ],
+  "stage2_latent_shape": [
+    48,
+    16,
+    44,
+    80
+  ],
+  "mlx_checkpoint": "/Users/Aphiprat.C/FastVideo/FastMetal-5B-QAD"
+}

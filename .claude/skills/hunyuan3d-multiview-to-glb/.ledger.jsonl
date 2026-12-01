@@ -1,0 +1,1 @@
+{"action": "create", "reason": "Mochi 3D work on Mac repeatedly failed on multiview fusion; the durable rule is to check view consistency before the run and judge side/back views, which no existing skill covers.", "evidence": "references/evidence-a359494025a2c0c6b1bf7d8901de2cd1815b1044c767c3861aef26e6be5f715b.md"}

@@ -48,12 +48,12 @@ def call(path, data=None):
     return json.load(urllib.request.urlopen(req, timeout=30))
 
 
-def run(image, prompt, out, seconds=5, seed=42, tries=2):
+def run(image, prompt, out, seconds=5, seed=42, tries=2, *, width=480, height=848):
     name = f"wan_{uuid.uuid4().hex[:8]}{Path(image).suffix}"
     shutil.copy(image, COMFY / "input" / name)
     t0 = time.time()
     for attempt in range(tries):  # เคยโดนหยุดกลางทางเองครั้งหนึ่ง (ไม่รู้สาเหตุ) ส่งใหม่ 1 รอบ
-        pid = call("/prompt", {"prompt": workflow(name, prompt, seconds, seed)})["prompt_id"]
+        pid = call("/prompt", {"prompt": workflow(name, prompt, seconds, seed, w=width, h=height)})["prompt_id"]
         while True:
             h = call(f"/history/{pid}").get(pid)
             if h and (h["status"].get("completed") or h["status"].get("status_str") == "error"):
