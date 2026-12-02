@@ -36,6 +36,8 @@ VERTICAL = ("Portrait 9:16 vertical phone video (1024x1536 canvas): draw the cha
             "close-up framing, no large empty areas at the top or bottom")
 GAP, TAIL = 0.45, 1.0
 WORKERS = 4  # Codex วาดพร้อมกันกี่ตัว
+# รุ่นที่ใช้วาด (ผู้ใช้ 2026-12-01 เลือก luna xhigh: ประหยัดกว่า และ config ผู้ใช้ตั้ง gpt-6.2-sol ที่บัญชี ChatGPT ใช้ไม่ได้)
+DRAW_MODEL = ("-m", "gpt-6-luna", "-c", "model_reasoning_effort=xhigh")
 DRAW_TIMEOUT = 1500
 # เพลงตามอารมณ์ของเนื้อเรื่อง (ผู้ใช้ 2026-11-09: บางเพลงดีแต่อารมณ์ไม่เข้าเรื่อง) คัดจากป้าย feel/คำอธิบายของ incompetech.com/pieces.json
 # เพลงละ 3 ต่อตัวเลือก สลับกันไม่ให้ทุกคลิปเหมือนกัน · โหลดจาก incompetech ครั้งแรกที่ใช้แล้วเก็บไว้ (CC BY 4.0 ต้องใส่เครดิต)
@@ -362,11 +364,10 @@ def codex_batches(folder, jobs, refs, intro, log, workers=WORKERS, timeout=DRAW_
         prompt = (f"Use your image generation tool to draw {len(group)} image(s) and save them in the current directory as: {names}. "
                   "Draw and save them one after another. Do not write any other files.\n" + intro + "\nImages:\n"
                   + "\n".join(f"- {n}: {d}" for n, d in group))
-        cmd = ["codex", "exec", "--skip-git-repo-check", "--ephemeral", "-s", "workspace-write", "-C", str(folder)]
+        cmd = ["codex", "exec", "--skip-git-repo-check", "--ephemeral", "-s", "workspace-write", "-C", str(folder), *DRAW_MODEL]
         for r in refs:
             cmd += ["-i", r.name]
         logf = (folder / f"codex-{k}.log").open("w", encoding="utf-8", errors="replace")
-        # ไม่ใส่ -m: เครื่องมือวาดรูปมากับรุ่นหลักใน config ของผู้ใช้ (เหมือน nongmor.codex_pose)
         procs.append((subprocess.Popen(cmd + ["--", prompt], cwd=folder, stdin=subprocess.DEVNULL, stdout=logf,
                                        stderr=subprocess.STDOUT), logf))
     end = time.monotonic() + timeout

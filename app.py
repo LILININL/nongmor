@@ -39,6 +39,7 @@ import nongmor
 from catmeme import make_memes
 import longstory
 from longstory import make_longstory
+from mochi_story import make_mochi
 from nongmor import make_doctor, make_doctor_anime, make_doctor_auto, make_doctor_story, pending_clips, publish_pending
 from recap import FINAL, MAC, SECONDS, load_text, make_anime
 
@@ -208,7 +209,7 @@ def clip_seconds(fn, value):
         value = 0
     if value > 0:
         return max(15, value)
-    return 0 if fn in (make_doctor, make_doctor_auto, make_doctor_story, make_doctor_anime, make_anime, make_longstory) else SECONDS
+    return 0 if fn in (make_doctor, make_doctor_auto, make_doctor_story, make_doctor_anime, make_anime, make_longstory, make_mochi) else SECONDS
 
 
 def _run(fn, src, seconds, voice, ai, with_logs=False, **kwargs):
@@ -255,7 +256,7 @@ def _run(fn, src, seconds, voice, ai, with_logs=False, **kwargs):
         result = None
         try:
             with CLIP_LOCK:
-                if fn in (make_doctor, make_doctor_auto, make_doctor_story, make_doctor_anime, make_anime, make_memes, make_longstory):
+                if fn in (make_doctor, make_doctor_auto, make_doctor_story, make_doctor_anime, make_anime, make_memes, make_longstory, make_mochi):
                     clip_library.start_batch()
                 result = fn(src, seconds=clip_seconds(fn, seconds), voice=VOICES[voice], log=lambda m: events.put(('log', m)), ai=AIS[ai], progress=update, **kwargs)
         except (SystemExit, Exception) as e:
@@ -333,6 +334,10 @@ def go_doctor(topic, seconds, voice, ai):
 
 def go_long(idea, seconds, voice, ai, style="stick", kind="story"):
     yield from _run(make_longstory, idea, seconds, voice, ai, with_logs=True, style=style, kind=kind)
+
+
+def go_mochi(idea, seconds, voice, ai):
+    yield from _run(make_mochi, idea, seconds, voice, ai, with_logs=True)
 
 
 def go_meme(count, seconds, voice, ai):
@@ -516,6 +521,16 @@ with gr.Blocks(title="สตูดิโอคลิป · น้องหมอ
                             gr.HTML('<p class="hint">คลิปสั้นแนวตั้ง 9:16 ราว 45 วินาที · มุกจริงที่ค้นจากเน็ต (ใส่ที่มาในไฟล์ .txt) · ภาพสติ๊กแมนวาดด้วย Codex · เสียงน้องหมอ (ใช้เครดิต ElevenLabs) · '
                                     'AI เลือกเพลงตามอารมณ์แต่ละฉาก · ไม่ตั้งเวลาโพสต์ให้ ดูคลิปก่อนแล้วกดโพสต์เองในคลังคลิป (YouTube เลือก Shorts)</p>')
                         long_tabs.append((brain_btn, partial(go_long, kind="brainrot"), [brain_idea]))
+                        with gr.Tab("โมจิ"):  # ผู้ใช้ 2026-12-01: การ์ตูนแมวโมจิตอนยาวแนวนอน จบในตอน ด้วย Wan ในเครื่อง
+                            mochi_idea = gr.Textbox(label="เรื่องของตอนนี้", lines=2,
+                                                    info="เว้นว่างได้ AI จะแต่งเรื่องตลกจบในตอนให้เอง · งานค้าง กดใหม่ด้วยไอเดียเดิม (หรือเว้นว่างเหมือนเดิม) จะทำต่อจากช็อตที่ค้าง",
+                                                    placeholder="เช่น โมจิอยากนอนในกล่องรองเท้า, โมจิกับแมลงวันตัวป่วน")
+                            mochi_btn = gr.Button("สร้างตอนโมจิ", variant="primary", size="lg")
+                            gr.HTML('<p class="hint">การ์ตูนแนวนอน 16:9 720p 60 เฟรม ยาวราว 5 นาที (ตั้งเวลาเองได้ในตั้งค่าเพิ่มเติม) · ไม่มีเสียงพากย์ มีเสียงแมวตามอารมณ์ (ElevenLabs สร้างครั้งแรกครั้งเดียว) · '
+                                    'ท่าโมจิ ห้อง และของเล่นมาจากคลังที่ทำไว้แล้ว (mochi-anime/loops, mochi-anime/library) ไม่ใช้ Codex/Wan ทุกตอน '
+                                    'AI เขียนบทเป็นลำดับท่า แล้วโปรแกรมวาดทุกเฟรมเอง (เดิน เด้งดึ๋ง กระโดด ของขยับ) · '
+                                    'เพลง Kevin MacLeod + เสียงประกอบ Wikimedia ใส่เครดิตในคำอธิบายให้ (กันปัญหาลิขสิทธิ์ YouTube)</p>')
+                        long_tabs.append((mochi_btn, go_mochi, [mochi_idea]))
                         with gr.Tab("มีมแมว"):
                             meme_count = gr.Slider(1, 10, value=1, step=1, label="จำนวนคลิป")
                             meme_btn = gr.Button("ทำคลิปรวมแมวตลก", variant="primary", size="lg")

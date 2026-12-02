@@ -14,7 +14,8 @@ NEG = ("static, frozen, still image, blurry, low quality, jpeg artifacts, deform
        "changing identity, extra fingers, merged fingers, deformed hands, extra limbs, subtitles, text, watermark")
 
 
-def workflow(image, prompt, seconds, seed=42, w=480, h=848):
+def workflow(image, prompt, seconds, seed=42, w=480, h=848, end=None):
+    """end = ชื่อภาพจบ (ไม่ใส่ = ภาพต้นอย่างเดียว) ใช้บังคับให้ช็อตจบตรงท่าที่บทต้องการ"""
     length = FPS * seconds + 1  # Wan ต้องการ 4n+1 เฟรม; 16*s+1 เข้าเงื่อนไขเสมอ
     g = {
         "1": ("UnetLoaderGGUF", {"unet_name": "Wan2.2-I2V-A14B-HighNoise-Q4_K_S.gguf"}),
@@ -40,6 +41,9 @@ def workflow(image, prompt, seconds, seed=42, w=480, h=848):
         "16": ("CreateVideo", {"images": ["15", 0], "fps": FPS}),
         "17": ("SaveVideo", {"video": ["16", 0], "filename_prefix": "wan_shot", "format": "mp4", "codec": "h264"}),
     }
+    if end:
+        g["18"] = ("LoadImage", {"image": end})
+        g["12"] = ("WanFirstLastFrameToVideo", {**g["12"][1], "end_image": ["18", 0]})
     return {k: {"class_type": c, "inputs": i} for k, (c, i) in g.items()}
 
 
@@ -48,12 +52,16 @@ def call(path, data=None):
     return json.load(urllib.request.urlopen(req, timeout=30))
 
 
-def run(image, prompt, out, seconds=5, seed=42, tries=2, *, width=480, height=848):
+def run(image, prompt, out, seconds=5, seed=42, tries=2, *, width=480, height=848, end=None):
     name = f"wan_{uuid.uuid4().hex[:8]}{Path(image).suffix}"
     shutil.copy(image, COMFY / "input" / name)
+    end_name = None
+    if end:
+        end_name = f"wan_{uuid.uuid4().hex[:8]}{Path(end).suffix}"
+        shutil.copy(end, COMFY / "input" / end_name)
     t0 = time.time()
     for attempt in range(tries):  # เคยโดนหยุดกลางทางเองครั้งหนึ่ง (ไม่รู้สาเหตุ) ส่งใหม่ 1 รอบ
-        pid = call("/prompt", {"prompt": workflow(name, prompt, seconds, seed, w=width, h=height)})["prompt_id"]
+        pid = call("/prompt", {"prompt": workflow(name, prompt, seconds, seed, w=width, h=height, end=end_name)})["prompt_id"]
         while True:
             h = call(f"/history/{pid}").get(pid)
             if h and (h["status"].get("completed") or h["status"].get("status_str") == "error"):
@@ -75,5 +83,7 @@ def run(image, prompt, out, seconds=5, seed=42, tries=2, *, width=480, height=84
 if __name__ == "__main__":
     w = workflow("x.png", "p", 5)
     assert w["12"]["inputs"]["length"] == 81 and (81 - 1) % 4 == 0
+    f = workflow("a.png", "p", 5, end="b.png")
+    assert f["12"]["class_type"] == "WanFirstLastFrameToVideo" and f["12"]["inputs"]["end_image"] == ["18", 0]
     if len(sys.argv) >= 4:
         run(sys.argv[1], Path(sys.argv[2]).read_text(encoding="utf-8"), sys.argv[3], int(sys.argv[4]) if len(sys.argv) > 4 else 5)

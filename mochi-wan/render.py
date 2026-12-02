@@ -18,7 +18,7 @@ def main():
     prompt = (HERE / "jump.txt").read_text(encoding="utf-8").strip()
     if not image.is_file() or not prompt:
         parser.error("ไม่พบภาพตั้งต้นหรือข้อความกำกับช็อต")
-    seconds, width, height = 4, 768, 432
+    seconds, width, height = 5, 768, 432
     if args.dry_run:
         graph = wan_shot.workflow(image.name, prompt, seconds, args.seed, width, height)
         print(json.dumps(graph, ensure_ascii=True, indent=2))
