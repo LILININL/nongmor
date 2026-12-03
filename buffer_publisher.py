@@ -185,6 +185,8 @@ def post_input(clip, channel, when, mode):
     metadata = {'youtube': {'title': title, 'categoryId': '27',
                             'privacy': 'public', 'madeForKids': False, 'isAiGenerated': False},
                 'tiktok': {'isAiGenerated': False}, 'facebook': {'type': facebook_type}}
+    if clip.get('first_comment'):
+        metadata['facebook']['firstComment'] = clip['first_comment']
     value = {'channelId': channel['id'], 'text': text or clip['title'],
              'assets': [{'video': {'url': clip['link']}}], 'metadata': {service: metadata[service]},
              'schedulingType': 'automatic', 'needsApproval': False, 'saveToDraft': False, 'aiAssisted': False,
@@ -235,6 +237,20 @@ def enqueue(clip, when, mode, channels):
         save_json(STATE, state)
 
 
+def full_video_link(parent, state):
+    """ลิงก์โพสต์คลิปเต็มบน Facebook (มีหลังเผยแพร่แล้วเท่านั้น) สำหรับคอมเมนต์แรกของ Reel ไฮไลต์"""
+    channel = next((c for c in state['jobs'].get(parent, {}).get('channels', [])
+                    if c['service'] == 'facebook' and c['state'] == 'accepted'), None)
+    if not channel:
+        raise BufferWaiting('Reel ไฮไลต์รอคลิปเต็มขึ้น Facebook ก่อน จะส่งตามให้ทุก 30 นาทีขณะเปิดโปรแกรม')
+    if not channel.get('external_link'):
+        channel['external_link'] = api('query($input: PostInput!) { post(input: $input) { externalLink } }',
+                                       {'input': {'id': channel['post_id']}})['post'].get('externalLink') or ''
+    if not channel['external_link'].startswith('https://'):
+        raise BufferWaiting('Reel ไฮไลต์รอ Facebook เผยแพร่คลิปเต็มก่อน (ยังไม่มีลิงก์) จะส่งตามให้ทุก 30 นาทีขณะเปิดโปรแกรม')
+    return channel['external_link']
+
+
 def submit(key, counts, progress=None):
     with LOCK:
         state = read_json(STATE, {'jobs': {}})
@@ -253,6 +269,9 @@ def submit(key, counts, progress=None):
             direct = channel.get('provider') == 'youtube-direct'
             if not direct and job['mode'] != 'instant' and counts.get(channel['id'], 10) >= 10:
                 continue
+            if job['clip'].get('parent'):
+                link = full_video_link(job['clip']['parent'], state)
+                job['clip']['first_comment'] = 'ดูคลิปเต็มได้ที่นี่ ' + link
             value = None if direct else post_input(job['clip'], channel, datetime.fromisoformat(job['when']), job['mode'])
             if progress:
                 progress(f'กำลังส่งไป {SERVICES[channel["service"]]}' + (' โดยตรง · คลิปทั่วไป' if direct else ' ผ่าน Buffer'))

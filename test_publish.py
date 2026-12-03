@@ -55,6 +55,36 @@ class PublishTests(unittest.TestCase):
         nongmor.buffer_publisher.enqueue(*args[:4])
         return nongmor.buffer_publisher.submit(args[0]['key'], args[4], kwargs.get('progress'))
 
+    def test_long_facebook_video_gets_highlight_reel_linking_full_post(self):
+        self.clip('long-abc', 'https://example.com/full')
+        sent, external = [], {'link': None}
+
+        def api(query, variables):
+            if 'externalLink' in query:
+                return {'post': {'externalLink': external['link']}}
+            sent.append(variables['input'])
+            return {'createPost': {'__typename': 'PostActionSuccess', 'post': {
+                'id': variables['input']['channelId'] + f'-{len(sent)}', 'status': 'scheduled', 'schedulingType': 'automatic'}}}
+        facebook = [c for c in self.channels if c['service'] == 'facebook']
+        with patch.object(nongmor.buffer_publisher, 'api', side_effect=api), patch.object(nongmor, 'duration', return_value=300),                 patch.object(nongmor.buffer_publisher, 'targets', return_value=facebook), \
+                patch.object(nongmor.buffer_publisher, 'duration', side_effect=lambda p: 80 if 'reel' in str(p) else 300), \
+                patch.object(nongmor, 'highlight_video') as cut, \
+                patch.object(nongmor, 'upload_clip', return_value='https://example.com/reel') as upload, \
+                patch.object(nongmor, 'schedule', side_effect=self.schedule_success):
+            self.assertEqual(len(nongmor.publish_pending(services=['facebook'], log=lambda _: None)), 1)
+            self.assertEqual([s['metadata']['facebook']['type'] for s in sent], ['post'])  # ยังไม่มีลิงก์คลิปเต็ม Reel รอ
+            self.assertEqual(nongmor.buffer_publisher.backlog_keys(), ['long-abc-reel'])
+            external['link'] = 'https://www.facebook.com/page/videos/1'
+            nongmor.buffer_publisher.submit('long-abc-reel', {})
+            nongmor.buffer_publisher.submit('long-abc-reel', {})  # ซ้ำไม่ส่งซ้ำ
+            cut.assert_called_once()
+            self.assertEqual(upload.call_args.args[1], 'long-abc-reel')
+        reel = sent[1]
+        self.assertEqual(len(sent), 2)
+        self.assertEqual(reel['metadata']['facebook'], {'type': 'reel', 'firstComment': 'ดูคลิปเต็มได้ที่นี่ https://www.facebook.com/page/videos/1'})
+        self.assertEqual(reel['assets'][0]['video']['url'], 'https://example.com/reel')
+        self.assertEqual(nongmor.buffer_publisher.backlog_keys(), [])
+
     def test_missing_link_is_pending_but_posted_and_missing_video_are_excluded(self):
         self.clip('nongmor-new')
         self.clip('nongmor-posted', 'https://example.com/posted')

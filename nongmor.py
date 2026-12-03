@@ -330,7 +330,9 @@ def upload_clip(path, key, log=print, progress=None):
     size = Path(path).stat().st_size
     try:
         # เวลารอยืดตามขนาดไฟล์: เน็ตช้าสุดที่เจอ ~0.06 MB/วิ คลิป 64 MB ใช้ ~1,000 วิ (2026-11-08 เคยโดนตัดที่ 600 วิ ตอนอัปไป 78%)
-        stream_command([exe, "copyto", str(path), dest, "--retries", "2", "--low-level-retries", "3",
+        # --bind 0.0.0.0 = บังคับ IPv4: เน็ตเครื่องนี้ไป Google ผ่าน IPv6 ได้ ~0.06 MB/วิ แต่ IPv4 ~7 MB/วิ (วัด 2026-12-03)
+        # ก้อน 64M: วัด 100 MB 2 รอบ ก้อน 8M (ค่าเดิม) 9.9-12.6 MB/วิ, 32M ขึ้นไป ~14 MB/วิ
+        stream_command([exe, "copyto", str(path), dest, "--bind", "0.0.0.0", "--drive-chunk-size", "64M", "--retries", "2", "--low-level-retries", "3",
                         "--use-json-log", "--stats", "1s", "--stats-log-level", "NOTICE", "--log-level", "INFO"],
                        log=log, progress=progress, timeout=max(600, size // 30_000), total=size)
         log('อัปโหลดเสร็จแล้ว · กำลังขอลิงก์แชร์จาก Google Drive')
@@ -2335,9 +2337,11 @@ def produce(work, plan, kind, topic, link, log=print, progress=None, video=None,
             s.pop("custom", None)
     log("วาดเฟรมและตัดต่อ...")
     report(progress, title, 50, "วาดเฟรมคลิป (ราว 3-5 นาที)")
-    if CLIP.exists():  # โฟลเดอร์ชั่วคราวของคลิปก่อนหน้า ลบได้เฉพาะ doctor-kid/clip เท่านั้น
-        shutil.rmtree(CLIP)
-    CLIP.mkdir(parents=True)
+    # ล้างของคลิปก่อนหน้าใน doctor-kid/clip เท่านั้น ลบแค่ของข้างใน ไม่ลบตัวโฟลเดอร์
+    # (Windows ไม่ให้ลบโฟลเดอร์ที่ Explorer/โปรแกรมอื่นเปิดค้าง → WinError 5)
+    CLIP.mkdir(parents=True, exist_ok=True)
+    for p in CLIP.iterdir():
+        shutil.rmtree(p) if p.is_dir() and not p.is_symlink() else p.unlink()
     for s in segs:
         for f in (s["voice"], s["image"]):
             if f:
@@ -2550,6 +2554,45 @@ def schedule(clip, when, mode, channels, counts, progress=None):
     return buffer_publisher.submit(clip['key'], counts, progress)
 
 
+REEL_SECONDS = 80  # Reels รับไม่เกิน 90 วิ เผื่อไว้ (Buffer เคยปฏิเสธ 84.6 วิ ว่าเกิน)
+
+
+def highlight_video(path, out):
+    """ไฮไลต์ช่วงต้นคลิป (hook อยู่ต้นเรื่อง) แนวตั้ง 1080x1920 พื้นเบลอ ภาพเต็มไม่ครอป จางออกท้าย"""
+    # shortcut: ใช้ช่วงต้นคลิปตายตัว ถ้าอยากให้ AI เลือกช่วงเด่นค่อยเพิ่มทีหลัง
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp, end = out.with_suffix(".tmp.mp4"), REEL_SECONDS - 1.5
+    try:
+        run([FFMPEG, "-y", "-v", "error", "-t", str(REEL_SECONDS), "-i", str(path), "-filter_complex",
+             "[0:v]split=2[bg][fg];[bg]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=20:5[b];"
+             f"[fg]scale=1080:1920:force_original_aspect_ratio=decrease[f];[b][f]overlay=(W-w)/2:(H-h)/2,setsar=1,fade=t=out:st={end}:d=1.5[v];"
+             f"[0:a]afade=t=out:st={end}:d=1.5[a]",
+             "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "fast", "-crf", "20", "-c:a", "aac",
+             "-movflags", "+faststart", str(tmp)])
+        tmp.replace(out)
+    finally:
+        tmp.unlink(missing_ok=True)
+    return out
+
+
+def queue_reel(clip, mode, channel, counts, log=print, progress=None):
+    """คลิปเต็มยาวเกิน 90 วิไป Facebook เป็นวิดีโอปกติ: ส่ง Reel ไฮไลต์ตามหลัง คอมเมนต์แรกเป็นลิงก์คลิปเต็ม
+    Reel ส่งได้หลัง Facebook เผยแพร่คลิปเต็มแล้วเท่านั้น (ต้องมีลิงก์) ถ้ายังไม่มี worker ลองใหม่ทุก 30 นาที"""
+    key = clip["key"] + "-reel"
+    if key not in buffer_publisher.read_json(buffer_publisher.STATE, {'jobs': {}})['jobs']:
+        out = recap.FINAL / ".reels" / (key + ".mp4")
+        if not out.is_file():
+            progress and progress("ตัดไฮไลต์ " + str(REEL_SECONDS) + " วินาทีแรกเป็น Reel แนวตั้ง")
+            highlight_video(clip["path"], out)
+        link = buffer_publisher.media_url(upload_clip(out, key, log=log))
+        text = "ดูคลิปเต็มได้ที่ลิงก์ในคอมเมนต์แรก\n\n" + (clip.get("text") or "")
+        reel = {"key": key, "title": clip["title"], "text": text.strip(), "tags": clip.get("tags", []),
+                "link": link, "path": out, "parent": clip["key"]}
+        # mode instant: ส่งทันทีที่คลิปเต็มขึ้นแล้ว (เวลาเดิมของคลิปเต็มผ่านไปแล้วตอนนั้น)
+        buffer_publisher.enqueue(reel, datetime.now(ZoneInfo("Asia/Bangkok")), "instant", [channel])
+    return buffer_publisher.submit(key, counts, progress)
+
+
 def publish_pending(mode="instant", log=print, progress=None, interval_minutes=15, selected_paths=None, services=None, youtube_kind='shorts', **_):
     """ส่งทันทีทุกคลิป / เว้นช่วงตั้งแต่ 5 นาที / วันละคลิป 19:00 น. / ช่วงคนดูเยอะ 19:30-21:30 น. วันละไม่เกิน 2 คลิป (prime)"""
     if mode not in {"instant", "now", "daily", "prime"}:
@@ -2631,6 +2674,17 @@ def publish_pending(mode="instant", log=print, progress=None, interval_minutes=1
         if set(buffer_publisher.SERVICES) <= buffer_publisher.accepted_services(clip['key']):
             with POSTED.open("a", encoding="utf-8") as f:
                 f.write(clip["key"] + "\n")
+        facebook = next((c for c in clip_channels if c['service'] == 'facebook'), None)
+        if facebook:
+            try:
+                if duration(clip["path"]) > 90:
+                    queue_reel(clip, mode, facebook, counts, log=log, progress=lambda stage: report(
+                        progress, clip["title"], None, stage, index=i + 1, total=len(clips), indeterminate=True))
+                    log("Facebook: ส่ง Reel ไฮไลต์แล้ว คอมเมนต์แรกลิงก์ไปคลิปเต็ม")
+            except buffer_publisher.BufferWaiting as e:
+                log(str(e))
+            except Exception as e:  # คลิปเต็มส่งสำเร็จแล้ว Reel พังไม่ทำให้คลิปเต็มนับว่าล้ม
+                log(f"Reel ไฮไลต์ยังไม่สำเร็จ: {e}")
         done.append(clip)
         stage = 'ปลายทางรับคำสั่งเผยแพร่แล้ว' if mode == 'instant' else f'ตั้งโพสต์แล้ว {when:%d/%m %H:%M} น.'
         report(progress, clip["title"], 100, stage + ' (' + ', '.join(buffer_publisher.SERVICES[c['service']] for c in clip_channels) + ')'

@@ -1,6 +1,7 @@
 """คลิป YouTube ทั่วไป: เชื่อม Google และอัปไฟล์ตรง ไม่ผ่าน Buffer/Drive"""
 import json
 import re
+import socket
 import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -12,6 +13,19 @@ SETTINGS = ROOT / 'youtube-settings.json'
 CLIENT = ROOT / 'google-client.json'
 SCOPES = ['https://www.googleapis.com/auth/youtube.upload', 'https://www.googleapis.com/auth/youtube.readonly']
 AUTH_LOCK = threading.Lock()
+
+# เน็ตเครื่องนี้ไป Google ผ่าน IPv6 ~0.06 MB/วิ แต่ IPv4 ~7 MB/วิ (วัด 2026-12-03) จึงตัด IPv6 เฉพาะโดเมน Google
+_getaddrinfo = socket.getaddrinfo
+
+
+def _google_ipv4(host, *args, **kwargs):
+    found = _getaddrinfo(host, *args, **kwargs)
+    if isinstance(host, str) and host.endswith(('googleapis.com', 'google.com')):
+        return [r for r in found if r[0] == socket.AF_INET] or found
+    return found
+
+
+socket.getaddrinfo = _google_ipv4
 
 
 class UploadRejected(ValueError):
@@ -127,7 +141,7 @@ def upload(clip, channel, when, mode, progress=None):
         save_json(SETTINGS, {**config, 'credentials': json.loads(credentials.to_json())})
     path = regular_video(clip['path'], progress)
     with build('youtube', 'v3', credentials=credentials, cache_discovery=False) as service:
-        media = MediaFileUpload(str(path), mimetype='video/mp4', chunksize=1024 * 1024, resumable=True)
+        media = MediaFileUpload(str(path), mimetype='video/mp4', chunksize=64 * 1024 * 1024, resumable=True)  # ก้อนเดียวกับ rclone ที่วัดว่าเร็วสุด
         try:
             request = service.videos().insert(part='snippet,status', body=metadata(clip, when, mode), media_body=media)
             response = None
