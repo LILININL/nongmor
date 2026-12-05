@@ -272,13 +272,13 @@ def speak_body(text, settings=None, prev="", nxt=""):
     return json.dumps(body).encode()
 
 
-def speak(text, path, settings=None, prev="", nxt=""):
+def speak(text, path, settings=None, prev="", nxt="", voice=None):
     """เสียงน้องหมอ 1 ประโยค คำถามใส่แท็ก [curious] ให้ขึ้นเสียงสงสัย (แท็กไม่ถูกอ่านออกเสียงในรุ่น v4)
     settings = โทนเสียงของคลิปนี้ (สลับทุกคลิป กันเสียงเหมือนเดิมทุกคลิป) prev/nxt = ประโยคข้างเคียง
     ถ้ารุ่นนี้ไม่รับ (400/422) ส่งใหม่โดยตัด settings แล้วตัดบริบทออกทีละขั้น"""
     bodies = list(dict.fromkeys([speak_body(text, settings, prev, nxt), speak_body(text, None, prev, nxt), speak_body(text)]))
     for i, body in enumerate(bodies):
-        request = urllib.request.Request(f"https://api.elevenlabs.io/v1/text-to-speech/{VOICE_ID}?output_format=mp3_44100_128", body,
+        request = urllib.request.Request(f"https://api.elevenlabs.io/v1/text-to-speech/{voice or VOICE_ID}?output_format=mp3_44100_128", body,
                                          headers={"xi-api-key": api_key(), "Content-Type": "application/json", "Accept": "audio/mpeg"})
         try:
             data = urllib.request.urlopen(request, timeout=120).read()
@@ -358,6 +358,7 @@ def chrome():
 # ปกคลิป (ผู้ใช้เลือกแบบ 3 เมื่อ 2026-11-02): รูปจริงฉากเปิดเต็มจอ + hook ตัวเหลืองใหญ่ + ชื่อคลิป + น้องหมอตกใจมุมขวาล่าง + ลูกศรแดง
 # Buffer ส่งรูปปกแยกไม่ได้ (โซเชียลไม่รับ) จึงเก็บไว้คู่คลิปใน final/ ให้ผู้ใช้อัปเองในแอป
 COVER_POSES = ("shocked", "gasp", "mindblown")
+STICKMAN = True  # ภาพคลิปน้องหมอ: สติ๊กแมนวาดสด (ติ๊กเปลี่ยนในหน้าเว็บ) · พัง = กลับไปใช้ภาพแบบเดิมให้เอง
 COVER_NEW_POSE = False  # ฟังก์ชันเสริม (ติ๊กในหน้าเว็บ): ให้ Codex วาดท่าน้องหมอใหม่ทุกปก
 NEW_POSES = STUDIO / "assets" / "poses-new"  # ท่าที่ Codex วาด (ตัดพื้นหลังแล้ว) ปกแบบปกติสุ่มใช้ต่อด้วย
 COVER_POSE_PROMPT = """Use your image generation tool to draw ONE new pose of the channel mascot in the attached reference images
@@ -2297,8 +2298,8 @@ def plan_boards(segs, title, log=print, work=None, ai="auto"):
     return info
 
 
-def produce(work, plan, kind, topic, link, log=print, progress=None, video=None, ai="auto"):
-    """บท -> เสียง -> ภาพ -> คลิปใน final/ (video = คลิปการ์ตูนต้นฉบับ: ดึงภาพนิ่งตาม "start" แทนรูปจาก Wikimedia)"""
+def classic_clip(work, plan, log=print, progress=None, video=None, ai="auto"):
+    """ภาพแบบเดิม: เสียงทีละประโยค -> รูปจริง/ภาพนิ่งจากคลิปการ์ตูน -> กระดานวาด -> doctor-kid วาดเฟรม คืน (recap.mp4, เครดิตรูป)"""
     title, segs = plan["title"], plan["segments"]
     log("พากย์เสียงน้องหมอ (ElevenLabs)...")
     t = LEAD
@@ -2364,6 +2365,21 @@ def produce(work, plan, kind, topic, link, log=print, progress=None, video=None,
         record_style(work.name, title, plan.get("style") or {})
     except Exception as e:
         log(f"จดประวัติกระดานวาดไม่ได้ ({e})")
+    return clip, credits
+
+
+def produce(work, plan, kind, topic, link, log=print, progress=None, video=None, ai="auto"):
+    """บท -> เสียง -> ภาพ -> คลิปใน final/ (video = คลิปการ์ตูนต้นฉบับ: ดึงภาพนิ่งตาม "start" แทนรูปจาก Wikimedia)"""
+    title, segs = plan["title"], plan["segments"]
+    clip, credits, live = None, {}, False
+    if STICKMAN and not video:  # 2026-12-05 ผู้ใช้ให้ผ่านสไตล์สติ๊กแมน B5: AI เขียนโค้ดภาพใหม่ทุกคลิป
+        import stickman  # นำเข้าตรงนี้ (stickman นำเข้า nongmor)
+        try:
+            clip, live = stickman.doctor_clip(work, plan, log, progress, ai), True
+        except Exception as e:
+            log(f"ภาพสติ๊กแมนวาดสดไม่สำเร็จ ({type(e).__name__}: {str(e)[:200]}) · ใช้ภาพจริง+กระดานวาดแบบเดิม")
+    if clip is None:
+        clip, credits = classic_clip(work, plan, log, progress, video, ai)
     report(progress, title, 98, "ทำปกคลิป แล้วย้ายไปโฟลเดอร์ final")
     cover = make_cover(work, plan, segs, log)
     if cover:  # finalize ลบโฟลเดอร์งานทิ้ง ย้ายปกออกมาพักใน out/ ก่อน
@@ -2373,6 +2389,8 @@ def produce(work, plan, kind, topic, link, log=print, progress=None, video=None,
         cover.replace(out.with_name(out.stem + ".cover.png"))  # <ชื่อคลิป>.cover.png คู่คลิปใน final/
     recap.record_writer(out, title, plan.get("writer") or ai, plan.get("ai_roles"), work.name)
     notes = [f"เสียงพากย์: ElevenLabs (เสียงน้องหมอ, {VOICE_MODEL})", f"AI เขียนบท: {plan.get('writer') or ai}"]
+    if live:
+        notes.append("ภาพ: สติ๊กแมนวาดสด (AI เขียนโค้ดภาพใหม่ทั้งคลิป สไตล์ B5 Character Explainer) · เสียงประกอบ CC0 ไม่ต้องใส่เครดิต")
     used = {s["image"] for s in segs}
     if any(name in used for name in credits):  # เครดิตเฉพาะรูปที่อยู่ในคลิปจริง
         free = {n: p for n, p in credits.items() if n in used and not p.get("news")}
@@ -2542,7 +2560,8 @@ def pending_clips(services=None):
         if clip_key not in done or clip_key in state['jobs']:
             head = body.split("\n-----", 1)[0].strip().split("\n\n")
             tags = next((p for p in head[1:] if p.lstrip().startswith("#")), "")
-            desc = "\n\n".join(p for p in head[1:] if p != tags)
+            # กฎผู้ใช้ 2026-12-03: โพสต์แค่ชื่อ คำอธิบาย แฮชแท็ก ตัดย่อหน้าหลังแฮชแท็ก (เครดิตในไฟล์เก่า) ทิ้ง
+            desc = "\n\n".join(head[1:head.index(tags)] if tags else [p for p in head[1:] if not p.startswith("เพลงและเสียงประกอบ")])
             clips.append({"key": key.group(1), "title": head[0], "text": "\n\n".join(x for x in (desc, tags) if x),
                           "tags": [t.lstrip("#") for t in tags.split()], "link": link, "path": txt.with_suffix(".mp4")})
     return clips

@@ -1,0 +1,8 @@
+{
+  "name": "stickman-live",
+  "private": true,
+  "description": "วาดเฟรมสติ๊กแมนจากโค้ดที่ AI เขียน (sharp แปลง SVG เป็นภาพ)",
+  "dependencies": {
+    "sharp": "0.35.5"
+  }
+}

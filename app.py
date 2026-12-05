@@ -336,6 +336,15 @@ def go_long(idea, seconds, voice, ai, style="stick", kind="story"):
     yield from _run(make_longstory, idea, seconds, voice, ai, with_logs=True, style=style, kind=kind)
 
 
+def draft_outline(idea, ai):
+    """ขยายแนวของผู้ใช้เป็นโครงเรื่องในช่องเดิม ให้อ่าน/แก้ก่อนกดสร้าง"""
+    try:
+        return longstory.draft_outline(idea, ai=AIS.get(ai, ai), log=lambda _: None)  # ช่องเลือก AI ส่งชื่อภาษาไทยมา
+    except Exception as e:
+        gr.Warning(f'คิดโครงเรื่องไม่สำเร็จ: {e}')
+        return idea
+
+
 def go_mochi(idea, seconds, voice, ai):
     yield from _run(make_mochi, idea, seconds, voice, ai, with_logs=True)
 
@@ -488,8 +497,9 @@ with gr.Blocks(title="สตูดิโอคลิป · น้องหมอ
                                                       info="เว้นว่างได้ AI จะหาเรื่องวิทย์ สาระ หรือเรื่องน่าสงสัยมาเอง",
                                                       placeholder="เช่น ทำไมแมวชอบกล่อง, ทำไมหาวแล้วติดกัน")
                             doctor_btn = gr.Button("ให้น้องหมออธิบาย", variant="primary", size="lg")
-                            gr.HTML('<p class="hint">ภาพจริงค้นจากเว็บข่าวก่อน ไม่เจอค่อยใช้ Wikipedia/คลังภาพฟรี ไม่ใช้เครดิตวาดภาพ AI · เสียงน้องหมอจาก ElevenLabs (ใช้เครดิต) · '
+                            gr.HTML('<p class="hint">ภาพสติ๊กแมนวาดสด AI เขียนภาพใหม่ทุกคลิป (เปลี่ยนเป็นภาพจริงจากเว็บข่าว/คลังภาพฟรีได้ในตั้งค่าเพิ่มเติม) · เสียงน้องหมอจาก ElevenLabs (ใช้เครดิต) · '
                                     'ต้องมีไฟล์ elevenlabs-key.txt</p>')
+                        outline_btns = []  # ผู้ใช้ 2026-12-03: ขอโครงเรื่องมาอ่าน/แก้ก่อนสร้าง (เดิมกดแล้วทำเลย ไม่รู้ว่าเรื่องเป็นยังไง)
                         long_tabs = []  # เรื่องยาว 2 ลายภาพ (ผู้ใช้ 2026-11-09): การ์ตูนลายเส้นนิทาน กับ สติ๊กแมน
                         for long_style, long_look in (("cartoon", "ภาพการ์ตูนลายเส้นนิทาน พื้นหลังละเอียด โทนอบอุ่น"),
                                                       ("stick", "ภาพสติ๊กแมนพื้นเรียบ")):
@@ -497,6 +507,7 @@ with gr.Blocks(title="สตูดิโอคลิป · น้องหมอ
                                 long_idea = gr.Textbox(label="ไอเดียเรื่อง", lines=3,
                                                        info="เว้นว่างได้ AI จะแต่งเรื่องแนวละครซึ้ง กินใจ หรือลุ้นให้เอง",
                                                        placeholder="เช่น แมวจรที่รอเจ้าของหน้าร้าน, จดหมายจากแม่ที่ส่งไม่ถึง")
+                                outline_btns.append((gr.Button("คิดโครงเรื่องให้อ่านก่อน (แก้ในช่องข้างบนได้ แล้วค่อยกดสร้าง)", variant="secondary"), long_idea))
                                 long_btn = gr.Button("ให้น้องหมอเล่าเรื่องยาว", variant="primary", size="lg")
                                 gr.HTML(f'<p class="hint">คลิปแนวนอน 16:9 ยาวราว 5 นาที (ตั้งเวลาเองได้ในตั้งค่าเพิ่มเติม) · {long_look} วาดด้วย Codex '
                                         '(วาดรูปหลักตัวละครก่อน แล้ววาดทุกฉากพร้อมกัน 4 ตัว ราว 10-20 นาที ใช้โควตา Codex) · เสียงน้องหมอจาก ElevenLabs (ใช้เครดิต) · '
@@ -508,10 +519,12 @@ with gr.Blocks(title="สตูดิโอคลิป · น้องหมอ
                                                         info="เว้นว่างได้ AI จะสุ่มแนว (ครอบครัว / สะท้อนชีวิต / จิตวิทยา / การแพทย์ / what if) "
                                                              "ค้นโฆษณาและเรื่องเล่าที่ไวรัลจริงทั้งไทยและต่างประเทศ แล้วแต่งเรื่องใหม่แนวเดียวกัน",
                                                         placeholder="เช่น พ่อที่ไม่เคยพูดว่ารัก, หมอกับคนไข้คนสุดท้ายของวัน")
+                                outline_btns.append((gr.Button("คิดโครงเรื่องให้อ่านก่อน (แก้ในช่องข้างบนได้ แล้วค่อยกดสร้าง)", variant="secondary"), drama_idea))
                                 drama_btn = gr.Button("ให้น้องหมอเล่าเรื่องซึ้ง", variant="primary", size="lg")
                                 gr.HTML('<p class="hint">คลิปแนวนอน 16:9 ยาวราว 5 นาที · แต่งเรื่องใหม่ ไม่เล่าพล็อตโฆษณาเดิมซ้ำ (ลิงก์เรื่องที่ใช้ดูแนวอยู่ในไฟล์ .txt) · '
-                                        f'ภาพตัวคนน่ารักลาย{longstory.STYLES[drama_style][0]} วาดด้วย Codex ราว 10-20 นาที (ใช้โควตา Codex) · เสียงน้องหมอจาก ElevenLabs (ใช้เครดิต) · '
-                                        'เพลงตามอารมณ์ฉาก · ไม่ตั้งเวลาโพสต์ให้ ดูคลิปก่อนแล้วกดโพสต์เองในคลังคลิป</p>')
+                                        (f'ภาพตัวคนน่ารักลาย{longstory.STYLES[drama_style][0]} วาดด้วย Codex ราว 10-20 นาที (ใช้โควตา Codex) · ' if drama_style != 'live' else
+                                         'ภาพสติ๊กแมนกระดาษครีม AI เขียนโค้ดภาพใหม่ทั้งเรื่องแล้วโปรแกรมวาดทุกเฟรมเอง ราว 10-20 นาที (ไม่ใช้ Codex วาดรูป) · ')
+                                        + 'เสียงผู้เล่าจาก ElevenLabs (ใช้เครดิต) · เพลงเปียโนแต่งใหม่ตามอารมณ์ฉาก · ไม่ตั้งเวลาโพสต์ให้ ดูคลิปก่อนแล้วกดโพสต์เองในคลังคลิป</p>')
                             long_tabs.append((drama_btn, partial(go_long, style=drama_style, kind="drama"), [drama_idea]))
                         with gr.Tab("ถอดสมอง"):  # ผู้ใช้ 2026-11-09: ตลกไร้สาระ ไม่ต้องมีเหตุผล เรื่อยเปื่อย
                             brain_idea = gr.Textbox(label="หัวข้อมุกที่อยากได้", lines=2,
@@ -581,6 +594,12 @@ with gr.Blocks(title="สตูดิโอคลิป · น้องหมอ
                                               value=lambda: nongmor.COVER_NEW_POSE, label="ท่าน้องหมอบนปกคลิป",
                                               info="Codex วาดใหม่ = ใช้โควตา Codex ราว 40,000 โทเคนและเพิ่มเวลาราว 5–10 นาทีต่อคลิป · ท่าใหม่เก็บเข้าคลังให้แบบฟรีสุ่มใช้ต่อ · วาดไม่สำเร็จใช้ท่าเดิมแทน")
                         cover_pose.change(lambda v: setattr(nongmor, 'COVER_NEW_POSE', bool(v)), cover_pose, None, queue=False, show_progress='hidden')
+                        # 2026-12-05 ผู้ใช้ให้ผ่านสไตล์สติ๊กแมน B5 ("AI เขียนภาพใหม่ทุกคลิป") ค่าเก็บใน nongmor.STICKMAN
+                        doctor_look = gr.Radio([("สติ๊กแมนวาดสด (AI เขียนภาพใหม่ทุกคลิป)", True), ("ภาพจริง + กระดานวาดแบบเดิม", False)],
+                                               value=lambda: nongmor.STICKMAN, label="ภาพคลิปน้องหมอ",
+                                               info="สติ๊กแมนวาดสด = ภาพสติ๊กแมนกระดาษครีมขยับตามคำพูด ซับขึ้นทีละคำ น้องหมอมุมขวาล่าง เสียงประกอบฟรี (ใช้โควตา Claude Sonnet เพิ่ม) · "
+                                                    "ทำไม่สำเร็จจะกลับไปใช้ภาพแบบเดิมให้เอง · โหมดอนิเมะใช้ภาพจากคลิปจริงเหมือนเดิม")
+                        doctor_look.change(lambda v: setattr(nongmor, 'STICKMAN', bool(v)), doctor_look, None, queue=False, show_progress='hidden')
                 with gr.Column(scale=2, elem_classes="card"):
                     gr.HTML('<h2 style="margin:0;font-size:20px">ความคืบหน้า</h2>')
                     status = gr.HTML(status_cards({}))
@@ -683,6 +702,8 @@ with gr.Blocks(title="สตูดิโอคลิป · น้องหมอ
     ]:
         create_button.click(timed(handler, inputs.index(clip_hours)), inputs, [status, create_console], concurrency_id='clips', show_progress='hidden').then(
             clip_library.catalog, None, library_data, queue=False, show_progress='hidden')
+    for outline_btn, idea_box in outline_btns:  # ไม่เข้าคิวงานสร้างคลิป: คิดโครงเรื่องได้ระหว่างคลิปอื่นกำลังทำ
+        outline_btn.click(draft_outline, [idea_box, ai], idea_box, concurrency_id='outline')
     ui.load(publish_hint, None, post_hint)  # นับคลิปรอโพสต์ใหม่ทุกครั้งที่เปิดหน้า (ทำคลิปเสร็จแล้วรีเฟรชก็เห็น)
     folder.click(lambda: subprocess.run(["open", str(FINAL)]) if MAC else os.startfile(FINAL))
 

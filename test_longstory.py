@@ -36,6 +36,8 @@ class CleanPlan(unittest.TestCase):
 class Styles(unittest.TestCase):
     def test_both_styles_have_small_reference(self):
         for key, (name, ref, prompt) in longstory.STYLES.items():
+            if key == "live":  # สติ๊กแมนวาดสด: โปรแกรมวาดเอง ไม่ส่งภาพต้นแบบให้ Codex
+                continue
             self.assertTrue(ref.is_file(), key)
             self.assertLess(ref.stat().st_size, 200_000)  # ไฟล์ใหญ่ทำ Codex เชื่อมต่อหลุดค้าง
             self.assertIn("style-ref.jpg", prompt)
@@ -67,6 +69,94 @@ class Brainrot(unittest.TestCase):
     def test_no_jokes_found_stops(self):
         with patch.object(longstory, "ask_ai", return_value={"items": []}), self.assertRaises(RuntimeError):
             longstory.hunt_jokes("", "-", "auto", print)
+
+
+class Repeats(unittest.TestCase):
+    OLD = "พวงมาลัยพวงสุดท้ายหน้าโรงพยาบาล ยายยังจำหลานได้ไหมนะ"
+
+    def test_similar_title(self):
+        self.assertEqual(longstory.similar_title("พวงมาลัยพวงสุดท้าย หน้าโรงพยาบาล ยายยังจำหลานได้ไหม", [self.OLD]), self.OLD)
+        self.assertEqual(longstory.similar_title("จดหมายฉบับสุดท้ายของพ่อ", [self.OLD, "ขอแบบ ดราม่า อารมย์ ความสงสาร"]), "")
+
+    def test_story_repeating_old_title_is_rewritten_once(self):
+        old = {"title": self.OLD, "scenes": [scene(["หนึ่ง"])] * 5}
+        new = {"title": "จดหมายฉบับสุดท้ายของพ่อ", "scenes": [scene(["หนึ่ง"])] * 5}
+        with tempfile.TemporaryDirectory() as d, patch.object(longstory, "ask_ai", side_effect=[old, new]) as ask, \
+                patch.object(longstory.nongmor, "history_titles", return_value=[self.OLD]):
+            plan = longstory.write_plan(Path(d), "แนวซึ้ง ครอบครัว คนแก่", 300, "auto", print)
+        self.assertEqual(plan["title"], "จดหมายฉบับสุดท้ายของพ่อ")
+        self.assertIn(self.OLD, ask.call_args_list[1][0][0])  # บอก AI ว่าเรื่องไหนซ้ำ
+        self.assertIn("หัวใจของเรื่อง", ask.call_args_list[0][0][0])
+
+    def test_flat_opening_is_rewritten_once(self):
+        flat = {"title": "จดหมายของพ่อ", "scenes": [scene(["ทุกเช้าหน้าโรงพยาบาลแห่งหนึ่ง จะมีแผงเล็กๆ วางพวงมาลัยขายค่ะ"])] + [scene(["สอง"])] * 4}
+        hook = {"title": "จดหมายของพ่อ", "scenes": [scene(["พวงนี้ ยายไม่ขายใครทั้งนั้น"])] + [scene(["สอง"])] * 4}
+        self.assertTrue(longstory.weak_opening(longstory.clean_plan(flat)))
+        self.assertFalse(longstory.weak_opening(longstory.clean_plan(hook)))
+        with tempfile.TemporaryDirectory() as d, patch.object(longstory, "ask_ai", side_effect=[flat, hook]) as ask, \
+                patch.object(longstory.nongmor, "history_titles", return_value=[]):
+            plan = longstory.write_plan(Path(d), "แนวซึ้ง", 300, "auto", print)
+        self.assertEqual(plan["scenes"][0]["lines"][0], "พวงนี้ ยายไม่ขายใครทั้งนั้น")
+        self.assertIn("ต้นเรื่อง (สามวินาทีแรก", ask.call_args_list[0][0][0])
+        self.assertIn("ทุกเช้าหน้าโรงพยาบาล", ask.call_args_list[1][0][0])  # บอก AI ว่าต้นเรื่องเดิมไม่ดึง
+
+    def test_user_asking_for_remake_is_not_blocked(self):
+        old = {"title": self.OLD, "scenes": [scene(["หนึ่ง"])] * 5}
+        with tempfile.TemporaryDirectory() as d, patch.object(longstory, "ask_ai", side_effect=[old]) as ask, \
+                patch.object(longstory.nongmor, "history_titles", return_value=[self.OLD]):
+            longstory.write_plan(Path(d), self.OLD + " เอาเรื่องนี้มาทำใหม่เป็นสติ๊กแมน", 300, "auto", print)
+        self.assertEqual(ask.call_count, 2)  # เขียนบท + ตรวจบท ไม่มีรอบขอแต่งใหม่
+
+    def test_outline_is_followed_without_web_hunt(self):
+        reply = {"title": "จดหมายของพ่อ", "scenes": [scene(["หนึ่ง"])] * 5}
+        with patch.object(longstory, "ask_ai", return_value={"title": "จดหมายของพ่อ", "outline": "ชื่อเรื่อง: จดหมายของพ่อ\nแก่นเรื่อง: รัก"}), \
+                patch.object(longstory.nongmor, "history_titles", return_value=[self.OLD]):
+            text = longstory.draft_outline("พ่อที่ไม่เคยพูดว่ารัก")
+        self.assertTrue(text.startswith(longstory.OUTLINE_MARK))
+        self.assertIn("แนวที่ผู้ใช้ขอ: พ่อที่ไม่เคยพูดว่ารัก", text)
+        with tempfile.TemporaryDirectory() as d, patch.object(longstory, "ask_ai", return_value=reply) as ask, \
+                patch.object(longstory.nongmor, "history_titles", return_value=[self.OLD]):
+            longstory.write_plan(Path(d), text, 300, "auto", print, style="watercolor", kind="drama")
+        self.assertEqual(ask.call_count, 2)  # เขียนบท + ตรวจบท ไม่ค้นเรื่องไวรัลทับโครงเรื่องที่ผู้ใช้อ่านแล้ว
+        write, check = ask.call_args_list
+        self.assertFalse(write.kwargs["web"])
+        self.assertEqual((write.kwargs["model"], write.kwargs["effort"]), ("sonnet", "medium"))
+        self.assertEqual(check.kwargs["effort"], "low")
+        self.assertIn("แก่นเรื่อง: รัก", write[0][0])
+        self.assertNotIn(longstory.OUTLINE_MARK, write[0][0])
+        self.assertIn("ตัวเอกของเรื่องเล่าเรื่องของตัวเอง", write[0][0])
+        self.assertIn("จังหวะการเล่า", write[0][0])
+        self.assertIn("เล่าให้สุดทาง", write[0][0])
+
+    def test_check_fixes_only_broken_scene_lines(self):
+        plan = longstory.clean_plan({"title": "ก", "scenes": [scene(["หนึ่ง"]), scene(["สอง"]), scene(["สาม"]), scene(["สี่"])]})
+        fix = {"problems": ["ลุงป่วยแล้วหายไป"], "fixes": [{"scene": 2, "lines": ["ผมพาลุงไปโรงพยาบาล"]}, {"scene": 99, "lines": ["x"]}]}
+        with patch.object(longstory, "ask_ai", return_value=fix):
+            got = longstory.check_story(plan, "auto", print)
+        self.assertEqual(got["scenes"][2]["lines"], ["ผมพาลุงไปโรงพยาบาล"])
+        self.assertEqual(got["scenes"][2]["picture"], plan["scenes"][2]["picture"])  # ภาพฉากเดิม
+        self.assertEqual(got["scenes"][1]["lines"], plan["scenes"][1]["lines"])
+        with patch.object(longstory, "ask_ai", side_effect=RuntimeError("quota")):
+            self.assertIs(longstory.check_story(plan, "auto", print), plan)  # ตรวจพัง = ใช้บทเดิม
+
+    def test_voice_samples_skip_comment_lines(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "s.txt"
+            with patch.object(longstory, "VOICE_SAMPLES", f):
+                self.assertEqual(longstory.voice_samples(), "")
+                f.write_text("# คำอธิบาย\n", encoding="utf-8")
+                self.assertEqual(longstory.voice_samples(), "")
+                f.write_text("# คำอธิบาย\nเช้านั้นฝนตกปรอยๆ\n", encoding="utf-8")
+                self.assertIn("เช้านั้นฝนตกปรอยๆ", longstory.voice_samples())
+                self.assertNotIn("คำอธิบาย", longstory.voice_samples())
+
+    def test_nongmor_removed_from_story_cast(self):
+        reply = {"title": "จดหมายของพ่อ", "characters": [{"id": "dad", "look": "man"}],
+                 "scenes": [scene(["หนึ่ง"], cast=["nongmor", "dad"])] * 5}
+        with tempfile.TemporaryDirectory() as d, patch.object(longstory, "ask_ai", return_value=reply), \
+                patch.object(longstory.nongmor, "history_titles", return_value=[]):
+            plan = longstory.write_plan(Path(d), "พ่อ", 300, "auto", print)
+        self.assertEqual({tuple(s["cast"]) for s in plan["scenes"]}, {("dad",)})
 
 
 class Comedy(unittest.TestCase):
@@ -145,6 +235,55 @@ class Acts(unittest.TestCase):
         self.assertEqual(len(names), 3 * len(longstory.MOODS))
 
 
+class Piano(unittest.TestCase):
+    def test_sections_follow_each_scene_and_api_limits(self):
+        scenes = [dict(scene(["ก"], mood="everyday"), music="warm flowing medium tempo"), dict(scene(["ข"], mood="everyday"), music="warm flowing medium tempo"),
+                  dict(scene(["ค"], mood="sad"), music="sparse hesitant single notes"), dict(scene(["ง"], mood="sad"), music="building fuller chords"),
+                  dict(scene(["จ"], mood="hopeful"), music="")]
+        secs = longstory.piano_sections(scenes, [0, 20, 40, 42, 240], 301)
+        self.assertEqual([(n, round(l)) for n, _, l in secs], [("everyday", 42), ("sad", 198), ("hopeful", 61)])  # ฉากสไตล์ซ้ำ/สั้นกว่า 4 วิ รวมกับฉากก่อน
+        self.assertIn("building fuller chords", secs[1][1])
+        plan, scale = longstory.piano_plan(secs, 301)
+        parts = plan["sections"]
+        self.assertLess(scale, 1)  # เกิน 300 วิ แต่งสั้นลงตามสัดส่วน
+        self.assertTrue(all(3000 <= p["duration_ms"] <= 120_000 for p in parts))
+        self.assertLessEqual(sum(p["duration_ms"] for p in parts), 300_000)
+        self.assertEqual([p["section_name"].split()[0] for p in parts], ["everyday", "sad", "sad", "hopeful"])  # ท่อนยาวแบ่งเป็นสองท่อน
+        self.assertIn("slow sad piano", parts[1]["positive_local_styles"])
+        self.assertIn("solo piano", plan["positive_global_styles"])
+        self.assertIn("drums", plan["negative_global_styles"])
+
+    def test_voice_matches_narrator(self):
+        voice = longstory.narrator_voice
+        self.assertEqual(voice({"narrator_gender": "male", "narrator_age": "old"}), longstory.MALE_VOICE)
+        self.assertEqual(voice({"narrator_gender": "female", "narrator_age": "old"}), longstory.FEMALE_VOICE)
+        self.assertEqual(voice({}), longstory.nongmor.VOICE_ID)  # บทเก่าไม่มีผู้เล่า = เสียงเดิม (ใช้ไฟล์เสียงที่ทำไว้แล้ว)
+        self.assertEqual(voice({"narrator_gender": "male", "vertical": True}), longstory.nongmor.VOICE_ID)  # ถอดสมองยังเป็นน้องหมอ
+        self.assertIn("นะครับ", longstory.clean_plan({"title": "ก", "narrator_gender": "male",
+                                                         "scenes": [scene(["หนึ่ง"])] * 4})["scenes"][-1]["lines"][-1])
+
+
+class Drawn(unittest.TestCase):
+    def test_empty_or_half_written_image_is_not_done_and_is_redrawn(self):
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            Image.new("RGB", (64, 64), "red").save(d / "ok.png")
+            (d / "empty.png").write_bytes(b"")
+            (d / "half.png").write_bytes((d / "ok.png").read_bytes()[:60])
+            self.assertTrue(longstory.drawn(d / "ok.png"))
+            self.assertFalse(longstory.drawn(d / "empty.png"))
+            self.assertFalse(longstory.drawn(d / "half.png"))
+
+            class Done:  # Codex ที่จบไปแล้วโดยไม่ได้วาดอะไร
+                def __init__(self, *a, **k): pass
+                def poll(self): return 0
+            with patch.object(longstory.subprocess, "Popen", Done):
+                missing = longstory.codex_batches(d, [("ok.png", "x"), ("empty.png", "y")], [], "", print, workers=1)
+            self.assertEqual(missing, ["empty.png"])
+            self.assertFalse((d / "empty.png").exists())  # ลบไฟล์เสียก่อนสั่งวาดใหม่ (Codex ไม่เขียนทับ)
+
+
 class CutRender(unittest.TestCase):
     def test_cut_and_mix(self):
         with tempfile.TemporaryDirectory() as d:
@@ -161,14 +300,19 @@ class CutRender(unittest.TestCase):
                 {"voices": ["a.mp3", "a.mp3"], "mood": "sad", "fx": "meow", "lines": ["สอง", "สาม"]},
                 {"voices": ["a.mp3"], "mood": "sad", "fx": "knock", "lines": ["สี่"]}]}
             (work / "img" / "02.png").unlink()  # ภาพขาด = ใช้ภาพฉากก่อนหน้า
-            with patch.object(longstory, "track", return_value=(song, -3.0)), patch.object(longstory, "MIN_ACT", 1):
+            # แต่งเปียโนไม่ได้ (เทสต์ไม่ยิง ElevenLabs จริง) = ใช้เปียโนสำรอง
+            with patch.object(longstory, "track", side_effect=AssertionError("แนวนอนไม่ใช้เพลงตามอารมณ์")), patch.object(longstory, "PIANO", song), \
+                    patch.object(longstory.urllib.request, "urlopen", side_effect=OSError("offline")), \
+                    patch.object(longstory.nongmor, "api_key", return_value="sk_test"):
                 clip, used = longstory.cut(work, plan, print, None)
             self.assertTrue(clip.is_file())
             self.assertGreater(duration(clip), 7)
-            self.assertEqual(len(used[0]), 2)  # 2 อารมณ์ = 2 เพลง
-            self.assertEqual(used[1], ["fx-knock", "fx-meow"])
-            self.assertEqual(len(longstory.credits(used)), 2)  # เพลงบรรทัดเดียว + เสียงประกอบบรรทัดเดียว (แคปชัน TikTok จำกัดความยาว)
-            self.assertIn("Kevin MacLeod", longstory.credits(used)[0])
+            self.assertEqual(used, (["piano"], []))  # เรื่องยาว/ซึ้ง: เปียโนเพลงเดียวทั้งเรื่อง ไม่มีเสียงประกอบ (ผู้ใช้ 2026-12-03)
+            self.assertEqual(longstory.credits(used), [])  # เปียโน ElevenLabs ไม่ใส่เครดิตในโพสต์
+            mood = (["Easy Lemon", "Sad Trio"], ["fx-knock", "fx-meow"])
+            self.assertEqual(len(longstory.credits(mood)), 2)  # เพลงบรรทัดเดียว + เสียงประกอบบรรทัดเดียว (แคปชัน TikTok จำกัดความยาว)
+            self.assertIn("Kevin MacLeod", longstory.credits(mood)[0])
+            self.assertTrue(longstory.PIANO.is_file())  # ไฟล์เปียโนของโมจิที่ใช้จริง
             plan["vertical"] = True  # ถอดสมอง = แนวตั้ง + ซูมกระแทก + เสียงหลังมุก + ซับ
             plan["scenes"][1]["punch"] = "badum"
             (work / "cut").rename(work / "cut-old")

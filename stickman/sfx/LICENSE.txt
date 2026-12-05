@@ -1,0 +1,6 @@
+เสียงประกอบทั้งหมดเป็น CC0 (สาธารณสมบัติ ไม่ต้องใส่เครดิต) จากคลังของสกิล stickman-video-director
+whoosh.wav = artisticdude-swishes-swish-1 (CC0-1.0) 
+pop.ogg = rubberduck-water-40-bubble-02 (CC0-1.0) 
+boing.mp3 = ez-boings-bing-01-0 (CC0-1.0) 
+click.ogg = kenney-interface-click-001 (CC0-1.0) 
+ding.ogg = kenney-jingles-jingles-nes01 (CC0-1.0) 

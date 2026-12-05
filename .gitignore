@@ -61,3 +61,11 @@ doctor-kid/clip/
 doctor-kid/assets/story-audio/music/
 buffer-key.txt
 .claude/autoharness/
+vendor/
+
+# สติ๊กแมนวาดสด: แพ็กเกจ Node และท่าน้องหมอที่ตัดพื้นแล้ว (สร้างใหม่เองได้)
+stickman/node_modules/
+stickman/poses/
+
+# 2026-12-06: บันทึกการทำงานของ Codex ตอนวาดคลังตัวละคร (ไม่ใช่โค้ด)
+stickman/cast/**/codex-*.log

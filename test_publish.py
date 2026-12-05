@@ -85,6 +85,12 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(reel['assets'][0]['video']['url'], 'https://example.com/reel')
         self.assertEqual(nongmor.buffer_publisher.backlog_keys(), [])
 
+    def test_post_has_only_title_description_and_tags(self):
+        path = self.clip('long-old')  # ไฟล์เก่าที่มีเครดิตต่อท้ายแฮชแท็ก
+        path.with_suffix('.txt').write_text('ชื่อ\n\nคำอธิบาย\n\n#แมว\n\nเพลงและเสียงประกอบ:\nเพลง: ใครสักคน\n\n----- เครดิต -----\n', encoding='utf-8')
+        clip = nongmor.pending_clips()[0]
+        self.assertEqual((clip['title'], clip['text']), ('ชื่อ', 'คำอธิบาย\n\n#แมว'))
+
     def test_missing_link_is_pending_but_posted_and_missing_video_are_excluded(self):
         self.clip('nongmor-new')
         self.clip('nongmor-posted', 'https://example.com/posted')

@@ -33,6 +33,20 @@ class AIUsageTests(unittest.TestCase):
             args = command.call_args.args[0]
             self.assertEqual(args[args.index('--tools') + 1], '')
 
+    def test_story_model_goes_to_claude_only(self):
+        calls = []
+        with patch.object(recap, 'ai_order', return_value=['claude']), \
+                patch.object(recap, '_claude', side_effect=lambda p, w, **kw: calls.append(kw) or '{"ok":1}'):
+            recap.ask_ai('บท', model='sonnet')
+            recap.ask_ai('บท')
+        self.assertEqual(calls, [{'model': 'sonnet'}, {}])
+        result = subprocess.CompletedProcess([], 0, json.dumps({'result': '{}'}), '')
+        with tempfile.TemporaryDirectory() as d, patch.object(recap, 'AI_USAGE', Path(d) / 'usage.jsonl'), \
+                patch.object(recap.subprocess, 'run', return_value=result) as command:
+            recap._claude('บท', False, model='sonnet')
+            args = command.call_args.args[0]
+            self.assertEqual(args[args.index('--model') + 1], 'sonnet')
+
     def test_claude_does_not_inherit_codex_config_but_keeps_custom_config(self):
         codex = str(Path.home() / '.codex')
         with patch.dict(os.environ, {'CLAUDE_CONFIG_DIR': codex, 'CODEX_HOME': codex}):
