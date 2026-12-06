@@ -252,6 +252,9 @@ class Piano(unittest.TestCase):
         self.assertIn("slow sad piano", parts[1]["positive_local_styles"])
         self.assertIn("solo piano", plan["positive_global_styles"])
         self.assertIn("drums", plan["negative_global_styles"])
+        self.assertEqual(longstory.tempo_filter(1), "")
+        self.assertEqual(longstory.tempo_filter(0.6), "atempo=0.6000,")
+        self.assertEqual(longstory.tempo_filter(0.4789), "atempo=0.6920," * 2)  # เรื่องเกิน 10 นาที: atempo ตัวเดียวต่ำกว่า 0.5 ไม่ได้ ffmpeg พัง
 
     def test_voice_matches_narrator(self):
         voice = longstory.narrator_voice

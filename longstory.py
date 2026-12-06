@@ -7,6 +7,7 @@
 """
 import hashlib
 import json
+import math
 import os
 import random
 import re
@@ -113,25 +114,33 @@ def piano_plan(sections, total):
     return {"positive_global_styles": PIANO_GLOBAL, "negative_global_styles": PIANO_AVOID, "sections": out}, scale
 
 
+def tempo_filter(scale):
+    """ยืดเพลงให้ยาวเท่าเรื่อง · atempo ตัวเดียวช้าได้ไม่ต่ำกว่า 0.5 (เรื่องเกิน 10 นาที) จึงต่อหลายตัวคูณกัน"""
+    if scale >= 1:
+        return ""
+    n = math.ceil(math.log(scale) / math.log(0.5))
+    return f"atempo={scale ** (1 / n):.4f}," * n
+
+
 def compose_piano(scenes, starts, total, path, log=print):
     """แต่งเปียโนตามอารมณ์ของเรื่องเก็บที่ path (มีแล้วใช้เดิม ไม่เสียเครดิตซ้ำ) พัง = เปียโนของโมจิ"""
     if path.is_file():
         return path
     plan, scale = piano_plan(piano_sections(scenes, starts, total), total)
-    log(f"ElevenLabs แต่งเพลงเปียโนตามอารมณ์เรื่อง {len(plan['sections'])} ท่อน...")
-    body = json.dumps({"composition_plan": plan}).encode()  # ไม่มีเนื้อร้อง (lines ว่าง) · force_instrumental ใช้กับ plan ไม่ได้ (API ตอบ 422)
-    req = urllib.request.Request("https://api.elevenlabs.io/v1/music?output_format=mp3_44100_128", body,
-                                 headers={"xi-api-key": nongmor.api_key(), "Content-Type": "application/json"}, method="POST")
-    try:
-        data = urllib.request.urlopen(req, timeout=900).read()
-    except Exception as e:
-        detail = e.read().decode("utf-8", "replace")[:300] if hasattr(e, "read") else str(e)[:300]
-        log(f"แต่งเพลงเปียโนไม่สำเร็จ ({detail}) · ใช้เปียโนเพลงเดิมของโมจิแทน")
-        return PIANO
     mp3 = path.with_suffix(".mp3")
-    mp3.write_bytes(data)
-    tempo = f"atempo={scale:.4f}," if scale < 1 else ""  # ยืดให้ยาวเท่าเรื่อง (เปียโนช้าลงนิดหน่อย เสียงไม่เพี้ยน)
-    run([FFMPEG, "-y", "-v", "error", "-i", str(mp3), "-af", f"{tempo}loudnorm=I=-16:TP=-1.5", "-ar", "44100", "-c:a", "aac", "-b:a", "192k", str(path)])
+    if not mp3.is_file():  # แต่งแล้วแต่แปลงไฟล์พัง = ใช้เพลงเดิม ไม่เสียเครดิตเพลงซ้ำ
+        log(f"ElevenLabs แต่งเพลงเปียโนตามอารมณ์เรื่อง {len(plan['sections'])} ท่อน...")
+        body = json.dumps({"composition_plan": plan}).encode()  # ไม่มีเนื้อร้อง (lines ว่าง) · force_instrumental ใช้กับ plan ไม่ได้ (API ตอบ 422)
+        req = urllib.request.Request("https://api.elevenlabs.io/v1/music?output_format=mp3_44100_128", body,
+                                     headers={"xi-api-key": nongmor.api_key(), "Content-Type": "application/json"}, method="POST")
+        try:
+            data = urllib.request.urlopen(req, timeout=900).read()
+        except Exception as e:
+            detail = e.read().decode("utf-8", "replace")[:300] if hasattr(e, "read") else str(e)[:300]
+            log(f"แต่งเพลงเปียโนไม่สำเร็จ ({detail}) · ใช้เปียโนเพลงเดิมของโมจิแทน")
+            return PIANO
+        mp3.write_bytes(data)
+    run([FFMPEG, "-y", "-v", "error", "-i", str(mp3), "-af", f"{tempo_filter(scale)}loudnorm=I=-16:TP=-1.5", "-ar", "44100", "-c:a", "aac", "-b:a", "192k", str(path)])
     mp3.unlink()
     return path
 MIN_ACT = 12  # ช่วงเพลงสั้นกว่านี้รวมกับช่วงก่อนหน้า กันเพลงสลับถี่ (20 กว้างไป: ฉากละ 15-20 วิ ฉากเศร้าฉากเดียวโดนเพลงตลกฉากก่อนกลืน)

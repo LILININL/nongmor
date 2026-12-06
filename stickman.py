@@ -82,7 +82,7 @@ def speak_timed(text, cache, voice=None, settings=None, prev="", nxt=""):
     """ElevenLabs /with-timestamps (เครดิตเท่าเสียงปกติ) เก็บ JSON ไว้ รันซ้ำไม่เสียเครดิต · รุ่นไม่รับค่า = ตัดออกทีละขั้นแบบ nongmor.speak"""
     if cache.is_file():
         return json.loads(cache.read_text(encoding="utf-8"))
-    bodies = list(dict.fromkeys([nongmor.speak_body(text, settings, prev, nxt), nongmor.speak_body(text, None, prev, nxt), nongmor.speak_body(text)]))
+    bodies = list(dict.fromkeys([nongmor.speak_body(text, settings, prev, nxt), nongmor.speak_body(text, None, prev, nxt), nongmor.speak_body(text)])) + [nongmor.speak_body(text)]  # ท้ายสุดส่งซ้ำอีกครั้ง: ElevenLabs บล็อกข้อความ (403 content_against_policy) แบบสุ่ม ส่งข้อความเดิมรอบหลังผ่าน (คลิปลุงตัดผม 2026-12-06)
     for i, body in enumerate(bodies):
         req = urllib.request.Request(f"https://api.elevenlabs.io/v1/text-to-speech/{voice or nongmor.VOICE_ID}/with-timestamps?output_format=mp3_44100_128",
                                      body, headers={"xi-api-key": nongmor.api_key(), "Content-Type": "application/json"})
@@ -90,9 +90,10 @@ def speak_timed(text, cache, voice=None, settings=None, prev="", nxt=""):
             got = json.loads(urllib.request.urlopen(req, timeout=180).read())
             break
         except urllib.error.HTTPError as e:
-            if e.code in (400, 422) and i < len(bodies) - 1:
+            msg = e.read().decode('utf-8', 'replace')
+            if (e.code in (400, 422) or 'content_against_policy' in msg) and i < len(bodies) - 1:
                 continue
-            raise RuntimeError(f"ElevenLabs ทำเสียงไม่ได้ ({e.code}): {e.read().decode('utf-8', 'replace')[:300]}") from None
+            raise RuntimeError(f"ElevenLabs ทำเสียงไม่ได้ ({e.code}): {msg[:300]}") from None
     cache.write_text(json.dumps(got), encoding="utf-8")
     return got
 

@@ -53,6 +53,25 @@ class Captions(unittest.TestCase):
         self.assertIn("who:'man'", lung[1])
 
 
+class Voice(unittest.TestCase):
+    def test_random_content_block_is_retried(self):
+        import io
+        import urllib.error
+        from unittest.mock import patch
+        calls = []
+
+        def urlopen(req, timeout=0):
+            calls.append(req.data)
+            if len(calls) < 3:
+                raise urllib.error.HTTPError(req.full_url, 403, "x", {}, io.BytesIO(b'{"detail":{"status":"content_against_policy"}}'))
+            return io.BytesIO(b'{"audio_base64":""}')
+
+        with TemporaryDirectory() as d, patch.object(stickman.nongmor, "api_key", lambda: "k"), patch("urllib.request.urlopen", urlopen):
+            got = stickman.speak_timed("ประโยคทดสอบ", Path(d) / "v.json", prev="ก่อน", nxt="หลัง")
+        self.assertEqual(got, {"audio_base64": ""})  # บล็อกสุ่ม 2 รอบ รอบที่ 3 ผ่าน
+        self.assertEqual(len(calls), 3)
+
+
 class StoryPoses(unittest.TestCase):
     def test_reuse_library_and_draw_only_missing(self):
         import sys

@@ -276,7 +276,7 @@ def speak(text, path, settings=None, prev="", nxt="", voice=None):
     """เสียงน้องหมอ 1 ประโยค คำถามใส่แท็ก [curious] ให้ขึ้นเสียงสงสัย (แท็กไม่ถูกอ่านออกเสียงในรุ่น v4)
     settings = โทนเสียงของคลิปนี้ (สลับทุกคลิป กันเสียงเหมือนเดิมทุกคลิป) prev/nxt = ประโยคข้างเคียง
     ถ้ารุ่นนี้ไม่รับ (400/422) ส่งใหม่โดยตัด settings แล้วตัดบริบทออกทีละขั้น"""
-    bodies = list(dict.fromkeys([speak_body(text, settings, prev, nxt), speak_body(text, None, prev, nxt), speak_body(text)]))
+    bodies = list(dict.fromkeys([speak_body(text, settings, prev, nxt), speak_body(text, None, prev, nxt), speak_body(text)])) + [speak_body(text)]  # ท้ายสุดส่งซ้ำอีกครั้ง: ElevenLabs บล็อกข้อความ (403 content_against_policy) แบบสุ่ม ส่งข้อความเดิมรอบหลังผ่าน (คลิปลุงตัดผม 2026-12-06)
     for i, body in enumerate(bodies):
         request = urllib.request.Request(f"https://api.elevenlabs.io/v1/text-to-speech/{voice or VOICE_ID}?output_format=mp3_44100_128", body,
                                          headers={"xi-api-key": api_key(), "Content-Type": "application/json", "Accept": "audio/mpeg"})
@@ -284,9 +284,10 @@ def speak(text, path, settings=None, prev="", nxt="", voice=None):
             data = urllib.request.urlopen(request, timeout=120).read()
             break
         except urllib.error.HTTPError as e:  # ElevenLabs บอกเหตุผลไว้ในเนื้อคำตอบ (คีย์ผิด เครดิตหมด รุ่นไม่รองรับ)
-            if e.code in (400, 422) and i < len(bodies) - 1:
+            msg = e.read().decode('utf-8', 'replace')
+            if (e.code in (400, 422) or 'content_against_policy' in msg) and i < len(bodies) - 1:
                 continue
-            raise RuntimeError(f"ElevenLabs ทำเสียงไม่ได้ ({e.code}): {e.read().decode('utf-8', 'replace')[:300]}") from None
+            raise RuntimeError(f"ElevenLabs ทำเสียงไม่ได้ ({e.code}): {msg[:300]}") from None
     path.write_bytes(data)
 
 
