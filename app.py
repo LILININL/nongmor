@@ -522,7 +522,7 @@ with gr.Blocks(title="สตูดิโอคลิป · น้องหมอ
                                 outline_btns.append((gr.Button("คิดโครงเรื่องให้อ่านก่อน (แก้ในช่องข้างบนได้ แล้วค่อยกดสร้าง)", variant="secondary"), drama_idea))
                                 drama_btn = gr.Button("ให้น้องหมอเล่าเรื่องซึ้ง", variant="primary", size="lg")
                                 gr.HTML('<p class="hint">คลิปแนวนอน 16:9 ยาวราว 5 นาที · แต่งเรื่องใหม่ ไม่เล่าพล็อตโฆษณาเดิมซ้ำ (ลิงก์เรื่องที่ใช้ดูแนวอยู่ในไฟล์ .txt) · '
-                                        (f'ภาพตัวคนน่ารักลาย{longstory.STYLES[drama_style][0]} วาดด้วย Codex ราว 10-20 นาที (ใช้โควตา Codex) · ' if drama_style != 'live' else
+                                        + (f'ภาพตัวคนน่ารักลาย{longstory.STYLES[drama_style][0]} วาดด้วย Codex ราว 10-20 นาที (ใช้โควตา Codex) · ' if drama_style != 'live' else
                                          'ภาพสติ๊กแมนกระดาษครีม AI เขียนโค้ดภาพใหม่ทั้งเรื่องแล้วโปรแกรมวาดทุกเฟรมเอง ราว 10-20 นาที (ไม่ใช้ Codex วาดรูป) · ')
                                         + 'เสียงผู้เล่าจาก ElevenLabs (ใช้เครดิต) · เพลงเปียโนแต่งใหม่ตามอารมณ์ฉาก · ไม่ตั้งเวลาโพสต์ให้ ดูคลิปก่อนแล้วกดโพสต์เองในคลังคลิป</p>')
                             long_tabs.append((drama_btn, partial(go_long, style=drama_style, kind="drama"), [drama_idea]))
