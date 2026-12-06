@@ -89,6 +89,29 @@ class ProgressTests(unittest.TestCase):
             self.assertIn('เรื่องสอง', frames[-1])
             self.assertEqual(frames[-1].count('เปิดคลิป'), 2)
 
+    def test_repeat_makes_clips_one_by_one_and_skips_a_failed_one(self):
+        calls = []
+
+        def work(source, seconds, voice, log, ai, progress):
+            calls.append(source)
+            if len(calls) == 2:
+                raise RuntimeError('บทพัง')
+            progress(f'เรื่อง {len(calls)}', 100, 'เสร็จแล้ว')
+
+        frames = list(app._run(work, 'ไอเดีย', 75, next(iter(app.VOICES)), next(iter(app.AIS)), repeat=3))
+        self.assertEqual(calls, ['ไอเดีย'] * 3)  # คลิปที่ 2 พังแล้วยังทำคลิปที่ 3 ต่อ
+        self.assertIn('เรื่อง 3', frames[-1])
+        self.assertIn('บทพัง', frames[-1])
+
+        calls.clear()
+
+        def quota(source, seconds, voice, log, ai, progress):
+            calls.append(source)
+            raise RuntimeError('โควตา Codex หมด')
+
+        list(app._run(quota, '', 75, next(iter(app.VOICES)), next(iter(app.AIS)), repeat=3))
+        self.assertEqual(len(calls), 1)  # โควตาหมด = หยุดเลย ไม่เปลืองเครดิตคลิปถัดไป
+
     def test_story_only_reports_100_after_final_file_exists(self):
         plan = {'title': 'ชื่อคลิปจริง', 'segments': [{'lines': ['บทพูด'], 'image': 'scene'}]}
         events = []

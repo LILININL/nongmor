@@ -212,7 +212,7 @@ def clip_seconds(fn, value):
     return 0 if fn in (make_doctor, make_doctor_auto, make_doctor_story, make_doctor_anime, make_anime, make_longstory, make_mochi) else SECONDS
 
 
-def _run(fn, src, seconds, voice, ai, with_logs=False, **kwargs):
+def _run(fn, src, seconds, voice, ai, with_logs=False, repeat=1, **kwargs):
     events = Queue()
     started = last_event = last_heartbeat = time.monotonic()
     logs = deque(maxlen=400)
@@ -258,7 +258,17 @@ def _run(fn, src, seconds, voice, ai, with_logs=False, **kwargs):
             with CLIP_LOCK:
                 if fn in (make_doctor, make_doctor_auto, make_doctor_story, make_doctor_anime, make_anime, make_memes, make_longstory, make_mochi):
                     clip_library.start_batch()
-                result = fn(src, seconds=clip_seconds(fn, seconds), voice=VOICES[voice], log=lambda m: events.put(('log', m)), ai=AIS[ai], progress=update, **kwargs)
+                # ผู้ใช้ 2026-12-06: ทุกโหมดเลือกจำนวนคลิปได้ ทำทีละคลิปต่อกันจนครบ (เรื่องสุ่มไม่ซ้ำเพราะแต่ละคลิปบันทึก history ก่อนคลิปถัดไป)
+                for k in range(max(1, int(repeat))):
+                    if repeat > 1:
+                        events.put(('log', f'เริ่มคลิปที่ {k + 1} จาก {repeat}'))
+                    prog = update if repeat <= 1 else (lambda *a, k=k, **kw: update(*a, **{**kw, 'index': k + 1}))
+                    try:
+                        result = fn(src, seconds=clip_seconds(fn, seconds), voice=VOICES[voice], log=lambda m: events.put(('log', m)), ai=AIS[ai], progress=prog, **kwargs)
+                    except Exception as e:  # คลิปหนึ่งพังทำคลิปต่อไป ยกเว้นโควตาหมด (คลิปต่อไปก็พังเหมือนกัน เปลืองเครดิตบท/เสียงเปล่า)
+                        if repeat <= 1 or 'โควตา' in str(e):
+                            raise
+                        events.put(('error', f'คลิปที่ {k + 1}: {e}'))
         except (SystemExit, Exception) as e:
             events.put(("error", str(e)))
         finally:
@@ -328,12 +338,12 @@ def go_auto(count, genre, seconds, voice, ai, auto_post=True):
     yield from _run(make_doctor_auto, int(count), seconds, voice, ai, with_logs=True, genre=genre, auto_post=bool(auto_post))
 
 
-def go_doctor(topic, seconds, voice, ai):
-    yield from _run(make_doctor, topic, seconds, voice, ai, with_logs=True)
+def go_doctor(topic, seconds, voice, ai, count=1):
+    yield from _run(make_doctor, topic, seconds, voice, ai, with_logs=True, repeat=int(count))
 
 
-def go_long(idea, seconds, voice, ai, style="stick", kind="story"):
-    yield from _run(make_longstory, idea, seconds, voice, ai, with_logs=True, style=style, kind=kind)
+def go_long(idea, seconds, voice, ai, count=1, style="stick", kind="story"):
+    yield from _run(make_longstory, idea, seconds, voice, ai, with_logs=True, repeat=int(count), style=style, kind=kind)
 
 
 def draft_outline(idea, ai):
@@ -345,8 +355,8 @@ def draft_outline(idea, ai):
         return idea
 
 
-def go_mochi(idea, seconds, voice, ai):
-    yield from _run(make_mochi, idea, seconds, voice, ai, with_logs=True)
+def go_mochi(idea, seconds, voice, ai, count=1):
+    yield from _run(make_mochi, idea, seconds, voice, ai, with_logs=True, repeat=int(count))
 
 
 def go_meme(count, seconds, voice, ai):
@@ -496,6 +506,7 @@ with gr.Blocks(title="สตูดิโอคลิป · น้องหมอ
                             doctor_topic = gr.Textbox(label="หัวข้อที่อยากให้น้องหมออธิบาย",
                                                       info="เว้นว่างได้ AI จะหาเรื่องวิทย์ สาระ หรือเรื่องน่าสงสัยมาเอง",
                                                       placeholder="เช่น ทำไมแมวชอบกล่อง, ทำไมหาวแล้วติดกัน")
+                            doctor_count = gr.Slider(1, 10, value=1, step=1, label="จำนวนคลิป", info="ทำทีละคลิปต่อกันจนครบ")
                             doctor_btn = gr.Button("ให้น้องหมออธิบาย", variant="primary", size="lg")
                             gr.HTML('<p class="hint">ภาพสติ๊กแมนวาดสด AI เขียนภาพใหม่ทุกคลิป (เปลี่ยนเป็นภาพจริงจากเว็บข่าว/คลังภาพฟรีได้ในตั้งค่าเพิ่มเติม) · เสียงน้องหมอจาก ElevenLabs (ใช้เครดิต) · '
                                     'ต้องมีไฟล์ elevenlabs-key.txt</p>')
@@ -508,11 +519,12 @@ with gr.Blocks(title="สตูดิโอคลิป · น้องหมอ
                                                        info="เว้นว่างได้ AI จะแต่งเรื่องแนวละครซึ้ง กินใจ หรือลุ้นให้เอง",
                                                        placeholder="เช่น แมวจรที่รอเจ้าของหน้าร้าน, จดหมายจากแม่ที่ส่งไม่ถึง")
                                 outline_btns.append((gr.Button("คิดโครงเรื่องให้อ่านก่อน (แก้ในช่องข้างบนได้ แล้วค่อยกดสร้าง)", variant="secondary"), long_idea))
+                                long_count = gr.Slider(1, 10, value=1, step=1, label="จำนวนคลิป", info="ทำทีละคลิปต่อกันจนครบ")
                                 long_btn = gr.Button("ให้น้องหมอเล่าเรื่องยาว", variant="primary", size="lg")
                                 gr.HTML(f'<p class="hint">คลิปแนวนอน 16:9 ยาวราว 5 นาที (ตั้งเวลาเองได้ในตั้งค่าเพิ่มเติม) · {long_look} วาดด้วย Codex '
                                         '(วาดรูปหลักตัวละครก่อน แล้ววาดทุกฉากพร้อมกัน 4 ตัว ราว 10-20 นาที ใช้โควตา Codex) · เสียงน้องหมอจาก ElevenLabs (ใช้เครดิต) · '
                                         'AI เลือกเพลงตามอารมณ์ของแต่ละฉาก (9 อารมณ์ เพลง Kevin MacLeod) + เสียงประกอบ · ไม่ตั้งเวลาโพสต์ให้ ดูคลิปก่อนแล้วกดโพสต์เองในคลังคลิป</p>')
-                            long_tabs.append((long_btn, partial(go_long, style=long_style), [long_idea]))
+                            long_tabs.append((long_btn, partial(go_long, style=long_style), [long_idea], long_count))
                         for drama_style in longstory.DRAMA_STYLES:  # ผู้ใช้ 2026-11-23: เรื่องซึ้งแนวโฆษณาไวรัล 2 ลายตัวคนน่ารัก
                             with gr.Tab(f"เรื่องซึ้ง {longstory.STYLES[drama_style][0]}"):
                                 drama_idea = gr.Textbox(label="แนวเรื่องที่อยากได้", lines=2,
@@ -520,30 +532,33 @@ with gr.Blocks(title="สตูดิโอคลิป · น้องหมอ
                                                              "ค้นโฆษณาและเรื่องเล่าที่ไวรัลจริงทั้งไทยและต่างประเทศ แล้วแต่งเรื่องใหม่แนวเดียวกัน",
                                                         placeholder="เช่น พ่อที่ไม่เคยพูดว่ารัก, หมอกับคนไข้คนสุดท้ายของวัน")
                                 outline_btns.append((gr.Button("คิดโครงเรื่องให้อ่านก่อน (แก้ในช่องข้างบนได้ แล้วค่อยกดสร้าง)", variant="secondary"), drama_idea))
+                                drama_count = gr.Slider(1, 10, value=1, step=1, label="จำนวนคลิป", info="ทำทีละคลิปต่อกันจนครบ")
                                 drama_btn = gr.Button("ให้น้องหมอเล่าเรื่องซึ้ง", variant="primary", size="lg")
                                 gr.HTML('<p class="hint">คลิปแนวนอน 16:9 ยาวราว 5 นาที · แต่งเรื่องใหม่ ไม่เล่าพล็อตโฆษณาเดิมซ้ำ (ลิงก์เรื่องที่ใช้ดูแนวอยู่ในไฟล์ .txt) · '
                                         + (f'ภาพตัวคนน่ารักลาย{longstory.STYLES[drama_style][0]} วาดด้วย Codex ราว 10-20 นาที (ใช้โควตา Codex) · ' if drama_style != 'live' else
                                          'ภาพสติ๊กแมนกระดาษครีม AI เขียนโค้ดภาพใหม่ทั้งเรื่องแล้วโปรแกรมวาดทุกเฟรมเอง ราว 10-20 นาที (ไม่ใช้ Codex วาดรูป) · ')
                                         + 'เสียงผู้เล่าจาก ElevenLabs (ใช้เครดิต) · เพลงเปียโนแต่งใหม่ตามอารมณ์ฉาก · ไม่ตั้งเวลาโพสต์ให้ ดูคลิปก่อนแล้วกดโพสต์เองในคลังคลิป</p>')
-                            long_tabs.append((drama_btn, partial(go_long, style=drama_style, kind="drama"), [drama_idea]))
+                            long_tabs.append((drama_btn, partial(go_long, style=drama_style, kind="drama"), [drama_idea], drama_count))
                         with gr.Tab("ถอดสมอง"):  # ผู้ใช้ 2026-11-09: ตลกไร้สาระ ไม่ต้องมีเหตุผล เรื่อยเปื่อย
                             brain_idea = gr.Textbox(label="หัวข้อมุกที่อยากได้", lines=2,
                                                     info="เว้นว่างได้ AI จะค้นหามุกจริงจากเน็ตเอง สุ่ม 1 ใน 3 แบบ: มุกตลกที่คนแชร์เยอะ / ข่าวแปลกจริงที่ตลก / เรื่องฮาจากกระทู้และโซเชียล",
                                                     placeholder="เช่น มุกเสี่ยวเรื่องอาหาร, ข่าวแปลกเกี่ยวกับสัตว์")
+                            brain_count = gr.Slider(1, 10, value=1, step=1, label="จำนวนคลิป", info="ทำทีละคลิปต่อกันจนครบ")
                             brain_btn = gr.Button("ถอดสมองเลย", variant="primary", size="lg")
                             gr.HTML('<p class="hint">คลิปสั้นแนวตั้ง 9:16 ราว 45 วินาที · มุกจริงที่ค้นจากเน็ต (ใส่ที่มาในไฟล์ .txt) · ภาพสติ๊กแมนวาดด้วย Codex · เสียงน้องหมอ (ใช้เครดิต ElevenLabs) · '
                                     'AI เลือกเพลงตามอารมณ์แต่ละฉาก · ไม่ตั้งเวลาโพสต์ให้ ดูคลิปก่อนแล้วกดโพสต์เองในคลังคลิป (YouTube เลือก Shorts)</p>')
-                        long_tabs.append((brain_btn, partial(go_long, kind="brainrot"), [brain_idea]))
+                        long_tabs.append((brain_btn, partial(go_long, kind="brainrot"), [brain_idea], brain_count))
                         with gr.Tab("โมจิ"):  # ผู้ใช้ 2026-12-01: การ์ตูนแมวโมจิตอนยาวแนวนอน จบในตอน ด้วย Wan ในเครื่อง
                             mochi_idea = gr.Textbox(label="เรื่องของตอนนี้", lines=2,
                                                     info="เว้นว่างได้ AI จะแต่งเรื่องตลกจบในตอนให้เอง · งานค้าง กดใหม่ด้วยไอเดียเดิม (หรือเว้นว่างเหมือนเดิม) จะทำต่อจากช็อตที่ค้าง",
                                                     placeholder="เช่น โมจิอยากนอนในกล่องรองเท้า, โมจิกับแมลงวันตัวป่วน")
+                            mochi_count = gr.Slider(1, 10, value=1, step=1, label="จำนวนคลิป", info="ทำทีละคลิปต่อกันจนครบ")
                             mochi_btn = gr.Button("สร้างตอนโมจิ", variant="primary", size="lg")
                             gr.HTML('<p class="hint">การ์ตูนแนวนอน 16:9 720p 60 เฟรม ยาวราว 5 นาที (ตั้งเวลาเองได้ในตั้งค่าเพิ่มเติม) · ไม่มีเสียงพากย์ มีเสียงแมวตามอารมณ์ (ElevenLabs สร้างครั้งแรกครั้งเดียว) · '
                                     'ท่าโมจิ ห้อง และของเล่นมาจากคลังที่ทำไว้แล้ว (mochi-anime/loops, mochi-anime/library) ไม่ใช้ Codex/Wan ทุกตอน '
                                     'AI เขียนบทเป็นลำดับท่า แล้วโปรแกรมวาดทุกเฟรมเอง (เดิน เด้งดึ๋ง กระโดด ของขยับ) · '
                                     'เพลง Kevin MacLeod + เสียงประกอบ Wikimedia ใส่เครดิตในคำอธิบายให้ (กันปัญหาลิขสิทธิ์ YouTube)</p>')
-                        long_tabs.append((mochi_btn, go_mochi, [mochi_idea]))
+                        long_tabs.append((mochi_btn, go_mochi, [mochi_idea], mochi_count))
                         with gr.Tab("มีมแมว"):
                             meme_count = gr.Slider(1, 10, value=1, step=1, label="จำนวนคลิป")
                             meme_btn = gr.Button("ทำคลิปรวมแมวตลก", variant="primary", size="lg")
@@ -696,9 +711,9 @@ with gr.Blocks(title="สตูดิโอคลิป · น้องหมอ
         (story_btn, go_story, [story_text, story_file, *duration, voice, ai]),
         (anime_btn, go_anime, [anime_count, *duration, voice, ai]),
         (auto_btn, go_auto, [count, genre, *duration, voice, ai, auto_post]),
-        (doctor_btn, go_doctor, [doctor_topic, *duration, voice, ai]),
+        (doctor_btn, go_doctor, [doctor_topic, *duration, voice, ai, doctor_count]),
         (meme_btn, go_meme, [meme_count, *duration, voice, ai]),
-        *[(b, handler, [*ins, *duration, voice, ai]) for b, handler, ins in long_tabs],
+        *[(b, handler, [*ins, *duration, voice, ai, n]) for b, handler, ins, n in long_tabs],
     ]:
         create_button.click(timed(handler, inputs.index(clip_hours)), inputs, [status, create_console], concurrency_id='clips', show_progress='hidden').then(
             clip_library.catalog, None, library_data, queue=False, show_progress='hidden')
